@@ -3460,7 +3460,7 @@ function showDay36Finder(){
  <button class="btn" type="submit" id="d36-search-btn">🔎 Search real CJ products</button> <button class="btn secondary" type="button" onclick="showManager()">Product Manager</button>
  </form><p id="d36-status" class="small-note" role="status" aria-live="polite">Ready to search.</p></div>
  <div class="panel" style="max-width:850px"><h3>🤖 AutoPilot — Day 43 product evaluation</h3><p class="small-note">Screens for practical everyday products, holds seasonal/novelty items and flags categories needing extra safety checks. Checks product names, image links and supplier price formats. Demand, shipping, stock, currency and actual profit are NOT verified.</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="d40-filter" onchange="d40Render()"> Show only shortlisted products (uncheck to review held items)</label><p class="small-note" id="d40-status">Run a CJ search to evaluate products.</p></div>
- <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 44 product discovery</h3><p class="small-note">Each scan searches three different product types. Rotate through four discovery packs or choose a pack. Candidates are ranked within each search using CJ listing counts when supplied, with a mix of product types shown first. Listing counts are not sales. No automatic publishing.</p><label for="d44-pack">Discovery pack</label> <select class="field" id="d44-pack"><option value="rotate">Rotate automatically (3 searches per scan)</option><option value="0">Tech, fitness and travel</option><option value="1">Home, sports and desk</option><option value="2">Fitness, travel and home</option><option value="3">Sports, tech and home</option></select><p class="small-note"><label><input type="checkbox" id="d44-diverse" checked onchange="d40Render()"> Hide very similar titles or identical images</label> (uncheck to see all)</p><button class="btn" id="d42-start" type="button" onclick="d42Scan()">Run AutoPilot scan</button> <button class="btn secondary" id="d42-stop" type="button" onclick="d42Stop()" disabled>Stop scan</button><p id="d42-status" class="small-note" role="status" aria-live="polite">Ready to scan.</p></div>
+ <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 45 trending discovery</h3><p class="small-note">CJ Trending requests up to 30 supplier-tagged trending products in one search, sorted by seller listing count. Or choose a rotating keyword discovery pack for greater variety. Listing counts are not customer sales. No automatic publishing.</p><label for="d44-pack">Discovery pack</label> <select class="field" id="d44-pack"><option value="trending" selected>CJ Trending (1 supplier search)</option><option value="rotate">Rotate automatically (3 searches per scan)</option><option value="0">Tech, fitness and travel</option><option value="1">Home, sports and desk</option><option value="2">Fitness, travel and home</option><option value="3">Sports, tech and home</option></select><p class="small-note"><label><input type="checkbox" id="d44-diverse" checked onchange="d40Render()"> Hide very similar titles or identical images</label> (uncheck to see all)</p><button class="btn" id="d42-start" type="button" onclick="d42Scan()">Run AutoPilot scan</button> <button class="btn secondary" id="d42-stop" type="button" onclick="d42Stop()" disabled>Stop scan</button><p id="d42-status" class="small-note" role="status" aria-live="polite">Ready to scan.</p></div>
  <div id="d36-results" class="grid"></div>
  <details class="panel"><summary>Optional: paste CJ response JSON instead</summary><textarea class="field" style="display:block;width:100%;margin:12px 0" id="d36-json" rows="5" placeholder='Paste full JSON response'></textarea><button class="btn secondary" onclick="d36Parse()">Show pasted products</button></details>
  </section>`;
@@ -3708,7 +3708,8 @@ async function d42Scan(){
  const active=()=>run===d42RunId&&generation===d41Generation&&document.getElementById('d42-status')===note;
  d42Running=true;d42Buttons(true);
  const packValue=document.getElementById('d44-pack')?.value||'rotate';
- const keywords=d44Pack(packValue);
+ const trending=packValue==='trending';
+ const keywords=trending?['CJ trending products']:d44Pack(packValue);
  const combined=new Map();let completed=0;
  d44Sources.clear();
  d36Items=[];document.getElementById('d40-filter').checked=true;d40Render();
@@ -3718,13 +3719,14 @@ async function d42Scan(){
    if(!active())return;
    if(completed){note.textContent='Pausing briefly before the next supplier request…';await new Promise(resolve=>setTimeout(resolve,6000));if(!active())return;}
    note.textContent='Searching '+(completed+1)+' of '+keywords.length+': '+keyword+'…';
-   const res=await fetch(D36_ENDPOINT,{method:'POST',mode:'cors',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({keyword})});
+   const res=await fetch(D36_ENDPOINT,{method:'POST',mode:'cors',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(trending?{mode:'trending'}:{keyword})});
    if(!active())return;
    if(res.status===401){d41Forget();field.value='';d41UpdateLogin();note.textContent='Admin code rejected. Enter your current code. Scan stopped.';return;}
    if(res.status===429){throw Error('Supplier or Worker rate limit. No automatic retry; try again later.');}
    if(!res.ok)throw Error('Supplier or Worker returned HTTP '+res.status+'. No automatic retry.');
    const data=await res.json();if(!active())return;
    if(data?.error)throw Error('Supplier reported an error. No automatic retry.');
+   if(trending&&data?.source!=='cj-trending')throw Error('Trending Worker update not confirmed. Deploy the Day 45 Worker first.');
    d41Remember(token);field.value='';d41UpdateLogin();
    const found=d36Array(data).filter(x=>x&&typeof x==='object');
    for(const x of found){const key=d42ProductKey(x);if(!combined.has(key)){combined.set(key,x);d44Sources.set(key,keyword);}}
@@ -3733,7 +3735,7 @@ async function d42Scan(){
    d40Render();document.getElementById('d36-status').textContent='AutoPilot: '+d36Items.length+' unique candidates from '+completed+' completed searches.';
   }
   if(active()&&packValue==='rotate')d44Advance();
-  if(active())note.textContent='Scan complete: '+completed+' categories searched; '+d36Items.length+' unique candidates; '+d36Items.filter(x=>d40Evaluate(x).shortlist).length+' shortlisted. Review before listing.';
+  if(active())note.textContent='Scan complete: '+(trending?'CJ Trending — '+completed+' supplier search; ':completed+' categories searched; ')+d36Items.length+' unique candidates; '+d36Items.filter(x=>d40Evaluate(x).shortlist).length+' shortlisted. Review before listing.';
  }catch(e){if(active())note.textContent='Scan stopped after '+completed+' of '+keywords.length+' searches. '+(e instanceof TypeError?'Network or CORS error. No automatic retry.':String(e.message||e))+' Results already received are retained.';}
  finally{if(run===d42RunId){d42Running=false;d42Controller=null;d42Buttons(false);}}
 }
