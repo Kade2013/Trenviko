@@ -3463,6 +3463,7 @@ function showDay36Finder(){
  <div class="panel" style="max-width:850px"><h3>🤖 AutoPilot — Day 43 product evaluation</h3><p class="small-note">Screens for practical everyday products, holds seasonal/novelty items and flags categories needing extra safety checks. Checks product names, image links and supplier price formats. Demand, shipping, stock, currency and actual profit are NOT verified.</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="d40-filter" onchange="d40Render()"> Show only shortlisted products (uncheck to review held items)</label><p class="small-note" id="d40-status">Run a CJ search to evaluate products.</p></div>
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 45 trending discovery (price fix)</h3><p class="small-note">CJ Trending requests up to 30 supplier-tagged trending products in one search, sorted by seller listing count. Or choose a rotating keyword discovery pack for greater variety. Listing counts are not customer sales. No automatic publishing.</p><label for="d44-pack">Discovery pack</label> <select class="field" id="d44-pack"><option value="trending" selected>CJ Trending (1 supplier search)</option><option value="rotate">Rotate automatically (3 searches per scan)</option><option value="0">Tech, fitness and travel</option><option value="1">Home, sports and desk</option><option value="2">Fitness, travel and home</option><option value="3">Sports, tech and home</option></select><p class="small-note"><label><input type="checkbox" id="d44-diverse" checked onchange="d40Render()"> Hide very similar titles or identical images</label> (uncheck to see all)</p><button class="btn" id="d42-start" type="button" onclick="d42Scan()">Run AutoPilot scan</button> <button class="btn secondary" id="d42-stop" type="button" onclick="d42Stop()" disabled>Stop scan</button><p id="d42-status" class="small-note" role="status" aria-live="polite">Ready to scan.</p></div>
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 46 draft importer</h3><p class="small-note">Automatically save shortlisted supplier products as private browser-local drafts after a completed scan. No products are published. Variant prices, currency, stock and shipping must be verified before setting a selling price.</p><label><input type="checkbox" id="d46-auto" checked> Automatically save shortlisted drafts after each scan</label><p><button class="btn secondary" type="button" onclick="d46ImportCurrent()">Save shortlisted drafts now</button> <button class="btn secondary" type="button" onclick="d46Render()">Refresh draft queue</button></p><p class="small-note" id="d46-status" role="status"></p><div id="d46-drafts"></div><hr style="border:0;border-top:1px solid var(--line)"><h3>AutoPilot — Day 47 full product details</h3><p class="small-note">Fetch details for up to two drafts per batch. No publishing. Inventory is a snapshot, not a shipping guarantee.</p><button class="btn secondary" id="d47-start" onclick="d47Batch()">Fetch full details</button><p class="small-note" id="d47-status" role="status"></p></div>
+ <div id="d48-panel" class="panel" style="max-width:850px" hidden></div>
  <div id="d36-results" class="grid"></div>
  <details class="panel"><summary>Optional: paste CJ response JSON instead</summary><textarea class="field" style="display:block;width:100%;margin:12px 0" id="d36-json" rows="5" placeholder='Paste full JSON response'></textarea><button class="btn secondary" onclick="d36Parse()">Show pasted products</button></details>
  </section>`;
@@ -3783,6 +3784,7 @@ function d46ImportCurrent(automatic=false){
 }
 function d46Render(){
  const el=document.getElementById('d46-drafts'),status=document.getElementById('d46-status');if(!el||!status)return;
+ d48Panel();
  if(!d41Token){status.textContent='Complete an authorized CJ search to view local drafts.';el.innerHTML='';return;}
  const queue=d46Read();status.textContent=queue.length+' of '+D46_MAX+' local drafts saved. Not visible in the storefront.';
  el.innerHTML=queue.length?queue.map((d,i)=>`<article class="saved-item"><div style="display:flex;gap:12px;align-items:flex-start">${d46Image(d.image)?`<img src="${escapeHTML(d46Image(d.image))}" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px">`:''}<div><strong>${escapeHTML(d.name)}</strong><p class="small-note">Supplier range: ${escapeHTML(d.priceMin)} – ${escapeHTML(d.priceMax)} · currency and exact cost unverified</p><p class="small-note">${d.description?'Supplier description captured; review required.':'Supplier description not supplied in search.'} · Shipping not verified.</p>${d47Summary(d)}</div></div><button class="small-btn" onclick="d46Open(${i})">Open in Product Manager</button> <button class="small-btn" onclick="d46Remove(${i})">Remove draft</button></article>`).join(''):'<p class="small-note">No drafts yet. Run AutoPilot to fill this queue.</p>';
@@ -3848,6 +3850,65 @@ async function d47Batch(){
   if(active())note.textContent='Details fetched for '+count+' draft(s). '+Math.max(0,pending.length-count)+' pending. Nothing published.';
  }catch(e){if(active())note.textContent='Stopped after '+count+' draft(s). '+String(e.message||e)+'. No automatic retry.';}
  finally{d47Running=false;const b=document.getElementById('d47-start');if(b)b.disabled=false;}
+}
+
+// DAY 48 — variant-level pricing estimates; no checkout or publication.
+function d48Quote(cost,shipping,other,fee,flat,margin,fx){
+ const numbers=[cost,shipping,other,fee,flat,margin];
+ if(numbers.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<0)||cost<=0||fee+margin>=100||margin<=0||numbers.some(n=>n>100000)|| (fx!==null&&(!Number.isFinite(fx)||fx<=0||fx>100)))return null;
+ const base=cost+shipping+other+flat;
+ const price=Math.ceil((base/(1-(fee+margin)/100))*100-1e-9)/100;
+ if(!Number.isFinite(price)||price>100000)return null;
+ const processing=price*fee/100+flat,profit=price-cost-shipping-other-processing;
+ return {price,processing,profit,margin:profit/price*100,cad:fx===null?null:price*fx};
+}
+function d48Panel(){
+ const panel=document.getElementById('d48-panel');if(!panel)return;
+ panel.hidden=!d41Token;if(!d41Token){panel.innerHTML='';return;}
+ const queue=d46Read().filter(d=>d.detail?.currency==='USD'&&Array.isArray(d.detail.variants)&&d.detail.variants.some(v=>v.vid&&Number.isFinite(v.price)&&v.price>0));
+ const e=escapeHTML;
+ panel.innerHTML=`<h3>AutoPilot — Day 48 automatic pricing</h3><p class="small-note">Choose a CJ variant to load its exact USD cost. Enter a shipping quote for that variant and destination. Prices are estimates, not published listings. Fee and margin defaults are illustrative, not verified payment terms.</p>${queue.length?`<div class="form-grid"><label class="wide">Product draft<select class="field" id="d48-product" onchange="d48Variants()">${queue.map(d=>`<option value="${e(d.key)}">${e(d.name)}</option>`).join('')}</select></label><label class="wide">Variant<select class="field" id="d48-variant" onchange="d48Reset()"></select></label><label>Supplier unit cost (USD)<input class="field" id="d48-cost" readonly></label><label>Shipping destination / quote reference<input class="field" id="d48-destination" maxlength="120" placeholder="e.g. Canada, quote reference" oninput="d48Calculate()"></label><label>Shipping per unit (USD)<input class="field" id="d48-ship" type="number" min="0" step="0.01" placeholder="Enter quoted cost" oninput="d48Calculate()"></label><label>Other costs per sale (USD)<input class="field" id="d48-other" type="number" min="0" step="0.01" value="0" oninput="d48Calculate()"></label><label>Payment fee (%) — example<input class="field" id="d48-fee" type="number" min="0" step="0.01" value="3" oninput="d48Calculate()"></label><label>Flat payment fee (USD) — example<input class="field" id="d48-flat" type="number" min="0" step="0.01" value="0.30" oninput="d48Calculate()"></label><label>Target profit margin (%) — example<input class="field" id="d48-margin" type="number" min="0.01" step="0.01" value="30" oninput="d48Calculate()"></label><label>CAD per USD (optional, enter current rate)<input class="field" id="d48-fx" type="number" min="0.0001" step="0.0001" placeholder="Optional" oninput="d48Calculate()"></label></div><p class="small-note">Other costs should include duties, packaging, advertising and returns allowances as applicable. The calculation excludes any unentered costs, overhead and taxes. One unit per order assumed. No live shipping or FX lookup.</p><div id="d48-result" role="status" aria-live="polite"></div><button class="btn secondary" id="d48-save" onclick="d48Save()" disabled>Save pricing estimate to draft</button><p class="small-note" id="d48-status"></p>`:'<p class="small-note">Fetch full product details first to unlock variant pricing.</p>'}`;
+ if(queue.length)d48Variants();
+}
+function d48Selected(){
+ const p=document.getElementById('d48-product'),s=document.getElementById('d48-variant');if(!p||!s||!d41Token)return {};
+ const draft=d46Read().find(d=>d.key===p.value),variant=draft?.detail?.variants?.find(v=>v.vid===s.value);
+ return {draft,variant};
+}
+function d48Variants(){
+ const p=document.getElementById('d48-product'),s=document.getElementById('d48-variant');if(!p||!s||!d41Token)return;
+ const d=d46Read().find(x=>x.key===p.value);const e=escapeHTML;
+ s.innerHTML=(d?.detail?.variants||[]).filter(v=>v.vid&&Number.isFinite(v.price)&&v.price>0).map(v=>`<option value="${e(v.vid)}">${e(v.key||v.name||v.sku||v.vid)} — $${e(v.price.toFixed(2))} USD</option>`).join('');d48Reset();
+}
+function d48Reset(){
+ const {draft,variant}=d48Selected();const get=id=>document.getElementById('d48-'+id);
+ get('cost').value=variant?variant.price.toFixed(2):'';get('ship').value='';get('destination').value='';
+ const saved=draft?.pricing?.find(q=>q.vid===variant?.vid);
+ if(saved&&saved.cost===variant?.price&&saved.detailFetchedAt===draft?.detail?.fetchedAt){for(const k of ['ship','destination','other','fee','flat','margin','fx'])get(k).value=saved[k]??'';}
+ d48Calculate();
+}
+function d48Inputs(){
+ const {draft,variant}=d48Selected();if(!draft||!variant||draft.detail.currency!=='USD')return null;
+ const get=k=>document.getElementById('d48-'+k).value.trim();const num=k=>get(k)===''?null:Number(get(k));
+ const destination=get('destination'),ship=num('ship'),other=num('other'),fee=num('fee'),flat=num('flat'),margin=num('margin'),fx=num('fx');
+ if(!destination)return null;
+ const quote=d48Quote(variant.price,ship,other,fee,flat,margin,fx);if(!quote)return null;
+ return {draft,estimate:{vid:variant.vid,sku:variant.sku,cost:variant.price,destination,ship,other,fee,flat,margin,fx,...quote,achievedMargin:quote.margin,margin,detailFetchedAt:draft.detail.fetchedAt,savedAt:new Date().toISOString()}};
+}
+function d48Calculate(){
+ const el=document.getElementById('d48-result'),btn=document.getElementById('d48-save'),status=document.getElementById('d48-status');if(!el||!btn)return;
+ status.textContent='';const data=d48Inputs();btn.disabled=!data;
+ if(!data){el.textContent='Enter a destination, shipping quote and valid cost assumptions. Fee plus target margin must be below 100%.';return;}
+ const q=data.estimate,usd=n=>'$'+n.toFixed(2)+' USD';
+ el.innerHTML=`<div class="profit-results"><div class="result-box"><span>Suggested selling price</span><strong>${usd(q.price)}</strong></div><div class="result-box"><span>Estimated profit per sale</span><strong>${usd(q.profit)}</strong></div><div class="result-box"><span>Estimated margin</span><strong>${q.achievedMargin.toFixed(1)}%</strong></div><div class="result-box"><span>Estimated processing fee</span><strong>${usd(q.processing)}</strong></div></div><p class="small-note">${q.cad===null?'':('Converted selling price: $'+q.cad.toFixed(2)+' CAD at your entered rate. ')}Estimate only; check real shipping, fees and all costs before publishing.</p>`;
+}
+function d48Save(){
+ const data=d48Inputs(),status=document.getElementById('d48-status');if(!data||!status)return;
+ const queue=d46Read(),i=queue.findIndex(d=>d.key===data.draft.key);if(i<0)return;
+ const d=queue[i],q=data.estimate;
+ if(d.detail?.fetchedAt!==q.detailFetchedAt||!d.detail?.variants?.some(v=>v.vid===q.vid&&v.price===q.cost)){status.textContent='Supplier details changed. Refresh and recalculate.';return;}
+ d.pricing=[...(Array.isArray(d.pricing)?d.pricing.filter(x=>x.vid!==q.vid):[]),q].slice(-150);
+ try{localStorage.setItem(D46_KEY,JSON.stringify(queue));status.textContent='Pricing estimate saved to this local draft. Nothing published.';}catch{status.textContent='Unable to save estimate. Browser storage may be full.';}
 }
 
 </script>
