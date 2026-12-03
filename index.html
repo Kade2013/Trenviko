@@ -3462,7 +3462,7 @@ function showDay36Finder(){
  </form><p id="d36-status" class="small-note" role="status" aria-live="polite">Ready to search.</p></div>
  <div class="panel" style="max-width:850px"><h3>🤖 AutoPilot — Day 43 product evaluation</h3><p class="small-note">Screens for practical everyday products, holds seasonal/novelty items and flags categories needing extra safety checks. Checks product names, image links and supplier price formats. Demand, shipping, stock, currency and actual profit are NOT verified.</p><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="d40-filter" onchange="d40Render()"> Show only shortlisted products (uncheck to review held items)</label><p class="small-note" id="d40-status">Run a CJ search to evaluate products.</p></div>
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 45 trending discovery (price fix)</h3><p class="small-note">CJ Trending requests up to 30 supplier-tagged trending products in one search, sorted by seller listing count. Or choose a rotating keyword discovery pack for greater variety. Listing counts are not customer sales. No automatic publishing.</p><label for="d44-pack">Discovery pack</label> <select class="field" id="d44-pack"><option value="trending" selected>CJ Trending (1 supplier search)</option><option value="rotate">Rotate automatically (3 searches per scan)</option><option value="0">Tech, fitness and travel</option><option value="1">Home, sports and desk</option><option value="2">Fitness, travel and home</option><option value="3">Sports, tech and home</option></select><p class="small-note"><label><input type="checkbox" id="d44-diverse" checked onchange="d40Render()"> Hide very similar titles or identical images</label> (uncheck to see all)</p><button class="btn" id="d42-start" type="button" onclick="d42Scan()">Run AutoPilot scan</button> <button class="btn secondary" id="d42-stop" type="button" onclick="d42Stop()" disabled>Stop scan</button><p id="d42-status" class="small-note" role="status" aria-live="polite">Ready to scan.</p></div>
- <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 46 draft importer</h3><p class="small-note">Automatically save shortlisted supplier products as private browser-local drafts after a completed scan. No products are published. Variant prices, currency, stock and shipping must be verified before setting a selling price.</p><label><input type="checkbox" id="d46-auto" checked> Automatically save shortlisted drafts after each scan</label><p><button class="btn secondary" type="button" onclick="d46ImportCurrent()">Save shortlisted drafts now</button> <button class="btn secondary" type="button" onclick="d46Render()">Refresh draft queue</button></p><p class="small-note" id="d46-status" role="status"></p><div id="d46-drafts"></div></div>
+ <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 46 draft importer</h3><p class="small-note">Automatically save shortlisted supplier products as private browser-local drafts after a completed scan. No products are published. Variant prices, currency, stock and shipping must be verified before setting a selling price.</p><label><input type="checkbox" id="d46-auto" checked> Automatically save shortlisted drafts after each scan</label><p><button class="btn secondary" type="button" onclick="d46ImportCurrent()">Save shortlisted drafts now</button> <button class="btn secondary" type="button" onclick="d46Render()">Refresh draft queue</button></p><p class="small-note" id="d46-status" role="status"></p><div id="d46-drafts"></div><hr style="border:0;border-top:1px solid var(--line)"><h3>AutoPilot — Day 47 full product details</h3><p class="small-note">Fetch details for up to two drafts per batch. No publishing. Inventory is a snapshot, not a shipping guarantee.</p><button class="btn secondary" id="d47-start" onclick="d47Batch()">Fetch full details</button><p class="small-note" id="d47-status" role="status"></p></div>
  <div id="d36-results" class="grid"></div>
  <details class="panel"><summary>Optional: paste CJ response JSON instead</summary><textarea class="field" style="display:block;width:100%;margin:12px 0" id="d36-json" rows="5" placeholder='Paste full JSON response'></textarea><button class="btn secondary" onclick="d36Parse()">Show pasted products</button></details>
  </section>`;
@@ -3555,6 +3555,7 @@ function d36ShowResponse(response){
  d40Render();
 }
 async function d36Search(event){
+ if(d47Running){event.preventDefault();return;}
  event.preventDefault();
  if(d42Running)return;
  const status=document.getElementById('d36-status');
@@ -3703,7 +3704,7 @@ function d42ProductKey(x){
 }
 async function d42Scan(){
  const note=document.getElementById('d42-status'),field=document.getElementById('d36-token'),manual=document.getElementById('d36-search-btn');
- if(d42Running||!note||!field||manual?.disabled)return;
+ if(d47Running||d42Running||!note||!field||manual?.disabled)return;
  const token=field.value.trim()||d41Token;
  if(!token){note.textContent='Enter your private admin code first.';field.focus();return;}
  const run=++d42RunId;
@@ -3784,7 +3785,7 @@ function d46Render(){
  const el=document.getElementById('d46-drafts'),status=document.getElementById('d46-status');if(!el||!status)return;
  if(!d41Token){status.textContent='Complete an authorized CJ search to view local drafts.';el.innerHTML='';return;}
  const queue=d46Read();status.textContent=queue.length+' of '+D46_MAX+' local drafts saved. Not visible in the storefront.';
- el.innerHTML=queue.length?queue.map((d,i)=>`<article class="saved-item"><div style="display:flex;gap:12px;align-items:flex-start">${d46Image(d.image)?`<img src="${escapeHTML(d46Image(d.image))}" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px">`:''}<div><strong>${escapeHTML(d.name)}</strong><p class="small-note">Supplier range: ${escapeHTML(d.priceMin)} – ${escapeHTML(d.priceMax)} · currency and exact cost unverified</p><p class="small-note">${d.description?'Supplier description captured; review required.':'Supplier description not supplied in search.'} · Variants, stock and shipping not verified.</p></div></div><button class="small-btn" onclick="d46Open(${i})">Open in Product Manager</button> <button class="small-btn" onclick="d46Remove(${i})">Remove draft</button></article>`).join(''):'<p class="small-note">No drafts yet. Run AutoPilot to fill this queue.</p>';
+ el.innerHTML=queue.length?queue.map((d,i)=>`<article class="saved-item"><div style="display:flex;gap:12px;align-items:flex-start">${d46Image(d.image)?`<img src="${escapeHTML(d46Image(d.image))}" alt="" loading="lazy" style="width:76px;height:76px;object-fit:cover;border-radius:8px">`:''}<div><strong>${escapeHTML(d.name)}</strong><p class="small-note">Supplier range: ${escapeHTML(d.priceMin)} – ${escapeHTML(d.priceMax)} · currency and exact cost unverified</p><p class="small-note">${d.description?'Supplier description captured; review required.':'Supplier description not supplied in search.'} · Shipping not verified.</p>${d47Summary(d)}</div></div><button class="small-btn" onclick="d46Open(${i})">Open in Product Manager</button> <button class="small-btn" onclick="d46Remove(${i})">Remove draft</button></article>`).join(''):'<p class="small-note">No drafts yet. Run AutoPilot to fill this queue.</p>';
 }
 function d46Remove(i){
  if(!d41Token)return;const queue=d46Read();if(!Number.isInteger(i)||i<0||i>=queue.length)return;
@@ -3800,6 +3801,53 @@ function d46Open(i){
  document.getElementById('m-price').value='';
  document.getElementById('manager-form-panel').scrollIntoView({behavior:'smooth'});
  notify('Draft loaded. Verify supplier details and set selling price before saving.');
+}
+
+
+// DAY 47 — enrich existing local drafts, never publish.
+let d47Running=false;
+function d47Number(v){return (typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null;}
+function d47Summary(d){
+ const x=d.detail;if(!x)return '<p class="small-note">Full details not fetched.</p>';
+ const e=escapeHTML, vs=Array.isArray(x.variants)?x.variants:[], wh=Array.isArray(x.warehouses)?x.warehouses:[];
+ return `<p class="small-note">CJ details retrieved · ${e(vs.length)} variants · ${e(x.fetchedAt)} · shipping not checked</p><p class="small-note">${x.inventoryReceived?(wh.length?wh.map(y=>e(y.country)+': '+e(y.total??'unknown')+' reported units').join(' · '):'No product-level warehouse counts returned'):'Inventory unavailable: '+e(x.inventoryWarning||'not returned')}</p><details><summary>View supplier description, variants and photos</summary><p>${e(d.description||'No description returned')}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${(d.images||[]).map(d46Image).filter(Boolean).map(url=>`<img src="${e(url)}" alt="Supplier photo" loading="lazy" style="width:68px;height:68px;object-fit:cover">`).join('')}</div>${vs.map(v=>`<p class="small-note">${e(v.key||v.name||v.sku||v.vid)} · ${v.price===null?'Cost unavailable':'USD $'+e(v.price.toFixed(2))} · SKU ${e(v.sku||'unknown')}${v.stock.length?' · '+v.stock.map(s=>e(s.country)+': '+e(s.total??'unknown')+' units (CJ: '+e(s.cj??'unknown')+')').join(', '):' · variant stock unknown'}</p>`).join('')||'<p class="small-note">No variants returned.</p>'}</details>`;
+}
+function d47Merge(d,x){
+ if(!x||x.pid!==d.supplierId)throw Error('Product ID mismatch');
+ const a=v=>Array.isArray(v)?v:[], txt=(v,n=200)=>d46Text(v,n), stock=v=>a(v).slice(0,30).map(s=>({country:txt(s.country,12),total:d47Number(s.total),cj:d47Number(s.cj),verified:d47Number(s.verified)}));
+ const stockMap=new Map(a(x.variantStock).map(v=>[v.vid,stock(v.warehouses)]));
+ const variants=a(x.variants).slice(0,150).map(v=>({vid:txt(v.vid),sku:txt(v.sku),name:txt(v.name),key:txt(v.key),price:d47Number(v.price),image:d46Image(v.image),weight:d47Number(v.weight),stock:stockMap.get(v.vid)||[]}));
+ const image=d46Image(x.image)||d.image;
+ const images=[...new Set([...a(x.images),...a(d.images),...variants.map(v=>v.image)].map(d46Image).filter(v=>v&&v!==image))].slice(0,8);
+ return {...d,name:txt(x.name,240)||d.name,image,images,description:txt(x.description,1000)||d.description,detail:{variants,variantsTruncated:a(x.variants).length>150,sku:txt(x.sku),currency:'USD',inventoryReceived:x.inventoryReceived===true,warehouses:stock(x.warehouses),inventoryWarning:txt(x.inventoryWarning),fetchedAt:txt(x.fetchedAt,80)}};
+}
+async function d47Batch(){
+ const note=document.getElementById('d47-status'),btn=document.getElementById('d47-start');if(!note||!btn||d47Running)return;
+ if(d42Running||document.getElementById('d36-search-btn')?.disabled){note.textContent='Finish your current search first.';return;}
+ if(!d41Token){note.textContent='Complete an authorized CJ search first.';return;}
+ const queue=d46Read(),pending=queue.filter(d=>d.supplierId&&(!d.detail||!d.detail.inventoryReceived));
+ const batch=pending.slice(0,2);if(!batch.length){note.textContent='No pending drafts with supplier IDs. Run AutoPilot to add more.';return;}
+ const token=d41Token,generation=d41Generation;let count=0;
+ const active=()=>d41Generation===generation&&d41Token===token&&document.getElementById('d47-status')===note;
+ d47Running=true;btn.disabled=true;
+ try{
+  for(const d of batch){
+   if(count){note.textContent='Pausing between CJ detail requests…';await new Promise(r=>setTimeout(r,6000));}
+   if(!active())return;
+   note.textContent='Retrieving details '+(count+1)+' of '+batch.length+'…';
+   const res=await fetch(D36_ENDPOINT.replace(/\/search$/,'/detail'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({pid:d.supplierId})});
+   if(!active())return;
+   if(res.status===401){d41SignOut();note.textContent='Admin code rejected. Sign in again.';return;}
+   if(!res.ok){const data=await res.json().catch(()=>({}));throw Error('HTTP '+res.status+' · '+(data.error||'Detail request failed'));}
+   const data=await res.json();if(!active())return;
+   if(data.source!=='cj-detail-v1')throw Error('Deploy Day 47 Worker first');
+   const latest=d46Read(),i=latest.findIndex(v=>v.key===d.key);if(i<0)throw Error('Draft removed');
+   latest[i]=d47Merge(latest[i],data.detail);localStorage.setItem(D46_KEY,JSON.stringify(latest));count++;d46Render();
+   if(!data.detail.inventoryReceived)throw Error('Details saved; inventory unavailable. '+(data.detail.inventoryWarning||''));
+  }
+  if(active())note.textContent='Details fetched for '+count+' draft(s). '+Math.max(0,pending.length-count)+' pending. Nothing published.';
+ }catch(e){if(active())note.textContent='Stopped after '+count+' draft(s). '+String(e.message||e)+'. No automatic retry.';}
+ finally{d47Running=false;const b=document.getElementById('d47-start');if(b)b.disabled=false;}
 }
 
 </script>
