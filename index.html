@@ -3863,11 +3863,12 @@ function d48Quote(cost,shipping,other,fee,flat,margin,fx){
  return {price,processing,profit,margin:profit/price*100,cad:fx===null?null:price*fx};
 }
 function d48Panel(){
+ d49Clear(false);
  const panel=document.getElementById('d48-panel');if(!panel)return;
  panel.hidden=!d41Token;if(!d41Token){panel.innerHTML='';return;}
  const queue=d46Read().filter(d=>d.detail?.currency==='USD'&&Array.isArray(d.detail.variants)&&d.detail.variants.some(v=>v.vid&&Number.isFinite(v.price)&&v.price>0));
  const e=escapeHTML;
- panel.innerHTML=`<h3>AutoPilot — Day 48 automatic pricing</h3><p class="small-note">Choose a CJ variant to load its exact USD cost. Enter a shipping quote for that variant and destination. Prices are estimates, not published listings. Fee and margin defaults are illustrative, not verified payment terms.</p>${queue.length?`<div class="form-grid"><label class="wide">Product draft<select class="field" id="d48-product" onchange="d48Variants()">${queue.map(d=>`<option value="${e(d.key)}">${e(d.name)}</option>`).join('')}</select></label><label class="wide">Variant<select class="field" id="d48-variant" onchange="d48Reset()"></select></label><label>Supplier unit cost (USD)<input class="field" id="d48-cost" readonly></label><label>Shipping destination / quote reference<input class="field" id="d48-destination" maxlength="120" placeholder="e.g. Canada, quote reference" oninput="d48Calculate()"></label><label>Shipping per unit (USD)<input class="field" id="d48-ship" type="number" min="0" step="0.01" placeholder="Enter quoted cost" oninput="d48Calculate()"></label><label>Other costs per sale (USD)<input class="field" id="d48-other" type="number" min="0" step="0.01" value="0" oninput="d48Calculate()"></label><label>Payment fee (%) — example<input class="field" id="d48-fee" type="number" min="0" step="0.01" value="3" oninput="d48Calculate()"></label><label>Flat payment fee (USD) — example<input class="field" id="d48-flat" type="number" min="0" step="0.01" value="0.30" oninput="d48Calculate()"></label><label>Target profit margin (%) — example<input class="field" id="d48-margin" type="number" min="0.01" step="0.01" value="30" oninput="d48Calculate()"></label><label>CAD per USD (optional, enter current rate)<input class="field" id="d48-fx" type="number" min="0.0001" step="0.0001" placeholder="Optional" oninput="d48Calculate()"></label></div><p class="small-note">Other costs should include duties, packaging, advertising and returns allowances as applicable. The calculation excludes any unentered costs, overhead and taxes. One unit per order assumed. No live shipping or FX lookup.</p><div id="d48-result" role="status" aria-live="polite"></div><button class="btn secondary" id="d48-save" onclick="d48Save()" disabled>Save pricing estimate to draft</button><p class="small-note" id="d48-status"></p>`:'<p class="small-note">Fetch full product details first to unlock variant pricing.</p>'}`;
+ panel.innerHTML=`<h3>AutoPilot — Day 48 automatic pricing</h3><p class="small-note">Choose a CJ variant to load its exact USD cost. Enter a shipping quote for that variant and destination. Prices are estimates, not published listings. Fee and margin defaults are illustrative, not verified payment terms.</p>${queue.length?`<div class="form-grid"><label class="wide">Product draft<select class="field" id="d48-product" onchange="d48Variants()">${queue.map(d=>`<option value="${e(d.key)}">${e(d.name)}</option>`).join('')}</select></label><label class="wide">Variant<select class="field" id="d48-variant" onchange="d48Reset()"></select></label><label>Supplier unit cost (USD)<input class="field" id="d48-cost" readonly></label><label>Shipping destination / quote reference<input class="field" id="d48-destination" maxlength="120" placeholder="e.g. Canada, quote reference" oninput="d49Manual();d48Calculate()"></label><label>Shipping per unit (USD)<input class="field" id="d48-ship" type="number" min="0" step="0.01" placeholder="Enter quoted cost" oninput="d49Manual();d48Calculate()"></label><label>Other costs per sale (USD)<input class="field" id="d48-other" type="number" min="0" step="0.01" value="0" oninput="d48Calculate()"></label><label>Payment fee (%) — example<input class="field" id="d48-fee" type="number" min="0" step="0.01" value="3" oninput="d48Calculate()"></label><label>Flat payment fee (USD) — example<input class="field" id="d48-flat" type="number" min="0" step="0.01" value="0.30" oninput="d48Calculate()"></label><label>Target profit margin (%) — example<input class="field" id="d48-margin" type="number" min="0.01" step="0.01" value="30" oninput="d48Calculate()"></label><label>CAD per USD (optional, enter current rate)<input class="field" id="d48-fx" type="number" min="0.0001" step="0.0001" placeholder="Optional" oninput="d48Calculate()"></label></div><div class="panel" style="margin-top:18px"><h3>AutoPilot — Day 49 CJ shipping quotes</h3><p class="small-note">Get a one-unit freight estimate for the selected variant. Choose an origin where the variant is available. Postal code is optional but can improve the estimate. No order is placed.</p><div class="form-grid"><label>Ship from<select class="field" id="d49-from" onchange="d49Clear(true)"><option value="CN">China</option><option value="US">United States</option><option value="CA">Canada</option></select></label><label>Ship to<select class="field" id="d49-to" onchange="d49Clear(true)"><option value="CA">Canada</option><option value="US">United States</option></select></label><label>Destination postal / ZIP code (optional)<input class="field" id="d49-zip" maxlength="16" oninput="d49Clear(true)"></label></div><p><button class="btn secondary" id="d49-fetch" type="button" onclick="d49Fetch()">Fetch CJ shipping quotes</button></p><p class="small-note" id="d49-status" role="status"></p><label>Shipping method<select class="field" id="d49-method" onchange="d49Apply()" disabled><option value="">Fetch quotes first</option></select></label><p class="small-note">Selecting a method fills the shipping cost and recalculates the selling price. Freight estimates are not guaranteed and may exclude duties or other charges.</p></div><p class="small-note">Other costs should include duties, packaging, advertising and returns allowances as applicable. The calculation excludes any unentered costs, overhead and taxes. One unit per order assumed. CJ freight estimates are available above; no live FX lookup.</p><div id="d48-result" role="status" aria-live="polite"></div><button class="btn secondary" id="d48-save" onclick="d48Save()" disabled>Save pricing estimate to draft</button><p class="small-note" id="d48-status"></p>`:'<p class="small-note">Fetch full product details first to unlock variant pricing.</p>'}`;
  if(queue.length)d48Variants();
 }
 function d48Selected(){
@@ -3881,6 +3882,7 @@ function d48Variants(){
  s.innerHTML=(d?.detail?.variants||[]).filter(v=>v.vid&&Number.isFinite(v.price)&&v.price>0).map(v=>`<option value="${e(v.vid)}">${e(v.key||v.name||v.sku||v.vid)} — $${e(v.price.toFixed(2))} USD</option>`).join('');d48Reset();
 }
 function d48Reset(){
+ d49Clear(false);
  const {draft,variant}=d48Selected();const get=id=>document.getElementById('d48-'+id);
  get('cost').value=variant?variant.price.toFixed(2):'';get('ship').value='';get('destination').value='';
  const saved=draft?.pricing?.find(q=>q.vid===variant?.vid);
@@ -3893,7 +3895,7 @@ function d48Inputs(){
  const destination=get('destination'),ship=num('ship'),other=num('other'),fee=num('fee'),flat=num('flat'),margin=num('margin'),fx=num('fx');
  if(!destination)return null;
  const quote=d48Quote(variant.price,ship,other,fee,flat,margin,fx);if(!quote)return null;
- return {draft,estimate:{vid:variant.vid,sku:variant.sku,cost:variant.price,destination,ship,other,fee,flat,margin,fx,...quote,achievedMargin:quote.margin,margin,detailFetchedAt:draft.detail.fetchedAt,savedAt:new Date().toISOString()}};
+ return {draft,estimate:{vid:variant.vid,sku:variant.sku,cost:variant.price,destination,ship,other,fee,flat,margin,fx,...quote,achievedMargin:quote.margin,margin,shippingQuote:d49Matched(variant.vid,ship,destination),detailFetchedAt:draft.detail.fetchedAt,savedAt:new Date().toISOString()}};
 }
 function d48Calculate(){
  const el=document.getElementById('d48-result'),btn=document.getElementById('d48-save'),status=document.getElementById('d48-status');if(!el||!btn)return;
@@ -3911,6 +3913,53 @@ function d48Save(){
  try{localStorage.setItem(D46_KEY,JSON.stringify(queue));status.textContent='Pricing estimate saved to this local draft. Nothing published.';}catch{status.textContent='Unable to save estimate. Browser storage may be full.';}
 }
 
+
+// DAY 49 — read-only freight lookup and selection.
+let d49Epoch=0,d49Result=null,d49Applied=null,d49Busy=false;
+function d49Clear(clearInputs){
+ d49Epoch++;d49Result=null;d49Applied=null;
+ const method=document.getElementById('d49-method'),note=document.getElementById('d49-status');
+ if(method){method.innerHTML='<option value="">Fetch quotes first</option>';method.disabled=true;}
+ if(note)note.textContent='';
+ if(clearInputs){for(const k of ['ship','destination']){const el=document.getElementById('d48-'+k);if(el)el.value='';}d48Calculate();}
+}
+function d49Manual(){d49Applied=null;const m=document.getElementById('d49-method');if(m)m.value='';}
+function d49Matched(vid,price,destination){return d49Applied?.vid===vid&&d49Applied.price===price&&d49Applied.destination===destination?{...d49Applied}:null;}
+async function d49Fetch(){
+ const get=k=>document.getElementById('d49-'+k),btn=get('fetch'),note=get('status');
+ const {draft,variant}=d48Selected();if(!btn||!note||!variant||!draft||!d41Token||d49Busy)return;
+ if(d42Running||d47Running||document.getElementById('d36-search-btn')?.disabled){note.textContent='Finish your current CJ request first.';return;}
+ const from=get('from').value,to=get('to').value,zip=get('zip').value.trim();
+ if(!/^[A-Za-z0-9 -]{0,16}$/.test(zip)){note.textContent='Enter a valid postal or ZIP code.';return;}
+ d49Clear(true);const epoch=d49Epoch,token=d41Token,generation=d41Generation,vid=variant.vid,key=draft.key;
+ const active=()=>d49Epoch===epoch&&d41Token===token&&d41Generation===generation&&get('status')===note&&d48Selected().variant?.vid===vid&&d48Selected().draft?.key===key;
+ d49Busy=true;btn.disabled=true;note.textContent='Requesting CJ shipping options…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/search$/,'/shipping'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({vid,from,to,zip})});
+  if(!active())return;
+  if(res.status===401){d41SignOut();return;}
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok)throw Error('HTTP '+res.status+' · '+(data.error||'Freight request failed'));
+  if(data.source!=='cj-freight-v1'||data.vid!==vid||data.from!==from||data.to!==to||data.zip!==zip||data.quantity!==1||data.currency!=='USD'||!Array.isArray(data.options))throw Error('Unexpected shipping response. Check Day 49 Worker deployment.');
+  const options=data.options.filter(x=>typeof x.name==='string'&&typeof x.price==='number'&&Number.isFinite(x.price)&&x.price>=0&&x.price<=100000);
+  if(!options.length){note.textContent='CJ returned no usable shipping options. Try another supported origin or destination.';return;}
+  d49Result={vid,from,to,zip,quotedAt:data.quotedAt,options};
+  const m=get('method');m.innerHTML='<option value="">Choose a shipping method</option>';
+  options.forEach((x,i)=>{const opt=document.createElement('option');opt.value=String(i);opt.textContent=x.name+' — $'+x.price.toFixed(2)+' USD'+(x.aging?' · '+x.aging+' days (CJ estimate)':'');m.appendChild(opt);});
+  m.disabled=false;note.textContent=options.length+' CJ shipping options received. Choose a method to update pricing.';
+ }catch(e){if(active())note.textContent=String(e.message||e)+'. No automatic retry.';}
+ finally{d49Busy=false;const b=get('fetch');if(b)b.disabled=false;}
+}
+function d49Apply(){
+ const m=document.getElementById('d49-method'),r=d49Result;if(!m||!r||r.vid!==d48Selected().variant?.vid)return;
+ if(m.value===''){d49Applied=null;document.getElementById('d48-ship').value='';document.getElementById('d48-destination').value='';d48Calculate();return;}
+ const q=r.options[Number(m.value)];if(!q)return;
+ const destination=(r.from+' → '+r.to+' · '+q.name).slice(0,120);
+ d49Applied={vid:r.vid,from:r.from,to:r.to,method:q.name,price:q.price,aging:q.aging,quotedAt:r.quotedAt,destination,postalSpecified:!!r.zip};
+ document.getElementById('d48-ship').value=String(q.price);
+ document.getElementById('d48-destination').value=destination;
+ d48Calculate();
+}
 </script>
 </body>
 </html>
