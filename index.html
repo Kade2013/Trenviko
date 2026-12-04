@@ -1292,6 +1292,7 @@ function showHome(){
   <section class="section" id="shop">
    <div class="eyebrow">FIND SOMETHING GOOD</div>
    <h2>All the good stuff</h2>
+   <div class="panel" id="d52-public"><h3>New TRENVIKO collection</h3><p class="small-note">Published product previews · USD · Ordering is not available yet.</p><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div>
 
    <div class="shop-toolbar">
     <input class="search-box" id="shop-search"
@@ -1348,6 +1349,7 @@ function showHome(){
  renderRecent();
  renderRecommendations();
  updateFlashClock();
+ queueMicrotask(d52LoadPublic);
  navigate();
 }
 
@@ -3444,6 +3446,7 @@ function d41SignOut(){
  d40Render();
  d46Render();
  const remote=document.getElementById('d51-rows'),note=document.getElementById('d51-status');if(remote)remote.replaceChildren();if(note)note.textContent='Signed out.';
+ const publishRows=document.getElementById('d52-rows'),publishNote=document.getElementById('d52-status');if(publishRows)publishRows.replaceChildren();if(publishNote)publishNote.textContent='Signed out.';
 }
 const D36_ENDPOINT='https://trenviko-ai.satousignant.workers.dev/admin/cj/search';
 function showDay36Finder(){
@@ -3466,6 +3469,7 @@ function showDay36Finder(){
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 46 draft importer</h3><p class="small-note">Automatically save shortlisted supplier products as private browser-local drafts after a completed scan. No products are published. Variant prices, currency, stock and shipping must be verified before setting a selling price.</p><label><input type="checkbox" id="d46-auto" checked> Automatically save shortlisted drafts after each scan</label><p><button class="btn secondary" type="button" onclick="d46ImportCurrent()">Save shortlisted drafts now</button> <button class="btn secondary" type="button" onclick="d46Render()">Refresh draft queue</button></p><p class="small-note" id="d46-status" role="status"></p><div id="d46-drafts"></div><hr style="border:0;border-top:1px solid var(--line)"><h3>AutoPilot — Day 47 full product details</h3><p class="small-note">Fetch details for up to two drafts per batch. No publishing. Inventory is a snapshot, not a shipping guarantee.</p><button class="btn secondary" id="d47-start" onclick="d47Batch()">Fetch full details</button><p class="small-note" id="d47-status" role="status"></p></div>
  <div id="d48-panel" class="panel" style="max-width:850px" hidden></div>
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 51 online draft storage</h3><p class="small-note">Copy local drafts to the private Cloudflare database. Saving again updates matching online drafts; no publishing, deletion or local restoration. Only upload reviewed draft data from your trusted device.</p><button class="btn secondary" id="d51-save" onclick="d51Sync()">Save local drafts online</button> <button class="btn secondary" id="d51-list" onclick="d51List()">Check online drafts</button><p id="d51-status" class="small-note" role="status">Ready.</p><div id="d51-rows"></div></div>
+ <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 52 storefront publishing</h3><p class="small-note">Publish one reviewed variant as a public preview. Save CJ shipping-based pricing to the local draft and sync online first. Published previews are visible to everyone but cannot be purchased yet. Review claims, product safety, photos, costs and shipping before approval.</p><button class="btn secondary" id="d52-list" onclick="d52Admin('list')">Load online products</button><p class="small-note" id="d52-status" role="status">Ready.</p><div id="d52-rows"></div></div>
  <div id="d36-results" class="grid"></div>
  <details class="panel"><summary>Optional: paste CJ response JSON instead</summary><textarea class="field" style="display:block;width:100%;margin:12px 0" id="d36-json" rows="5" placeholder='Paste full JSON response'></textarea><button class="btn secondary" onclick="d36Parse()">Show pasted products</button></details>
  </section>`;
@@ -4002,6 +4006,48 @@ async function d51Run(upload){
 }
 function d51Sync(){return d51Run(true);}
 function d51List(){return d51Run(false);}
+
+// DAY 52 — public product previews, separate from the existing local demo cart.
+async function d52LoadPublic(){
+ const note=document.getElementById('d52-public-status'),grid=document.getElementById('d52-public-grid');if(!note||!grid)return;
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/admin\/cj\/search$/,'/catalog'),{method:'POST',mode:'cors',cache:'no-store'});
+  const data=await res.json();if(!res.ok||data.source!=='trenviko-catalog-v1'||!Array.isArray(data.products))throw Error('Online collection unavailable');
+  if(document.getElementById('d52-public-grid')!==grid)return;
+  const e=escapeHTML,items=data.products.filter(x=>d46Image(x.image)&&typeof x.name==='string'&&typeof x.description==='string'&&Number.isFinite(x.price)&&x.price>0);
+  note.textContent=items.length?items.length+' published preview(s). Checkout coming later.':'No published products yet.';
+  grid.innerHTML=items.map(x=>`<article class="card"><img class="product-image" src="${e(d46Image(x.image))}" alt="${e(x.name)}" loading="lazy"><div class="category">ONLINE COLLECTION</div><h3>${e(x.name)}</h3><p>${e(x.variant||'')}</p><p class="description">${e(x.description)}</p><p class="price">$${x.price.toFixed(2)} USD</p><p class="small-note">Estimated shipping destination: ${x.to==='CA'?'Canada':'United States'} · Preview only; not available to order.</p></article>`).join('');
+ }catch{if(document.getElementById('d52-public-grid')===grid)note.textContent='Online collection temporarily unavailable.';}
+}
+async function d52Request(action,body,token){
+ const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/catalog/'+action),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({}));if(!res.ok){const e=Error('HTTP '+res.status+' · '+(data.error||'Catalog request failed'));e.status=res.status;throw e;}
+ if(data.source!=='trenviko-catalog-admin-v1')throw Error('Deploy Day 52 Worker first.');return data;
+}
+let d52Busy=false;
+function d52Render(rows,el){
+ const e=escapeHTML;el.innerHTML=rows.map((r,i)=>`<article class="saved-item"><strong>${e(r.name)}</strong><p class="small-note">${e(r.status)}</p>${r.status==='published'?`<p>${e(r.listing?.name||r.name)} · $${e(r.listing?.price??'—')} USD</p><button class="small-btn" data-d52-action="unpublish" data-d52-id="${e(r.id)}">Unpublish</button>`:r.options?.length?`<div class="form-grid"><label class="wide">Priced variant<select class="field" id="d52-v-${i}">${r.options.map(x=>`<option value="${e(x.vid)}">${e(x.variant)} · $${e(x.price.toFixed(2))} USD · ${e(x.to)}</option>`).join('')}</select></label><label class="wide">Customer-facing title<input class="field" maxlength="100" id="d52-n-${i}" value="${e(r.name.slice(0,100))}"></label><label class="wide">Reviewed product description<textarea class="field" maxlength="1000" id="d52-d-${i}" placeholder="Describe the selected variant accurately, without unverified claims."></textarea></label><label class="wide" style="display:flex;align-items:center"><input type="checkbox" id="d52-ok-${i}"> I reviewed this variant, photos, description, safety, stock, price and shipping estimate.</label></div><button class="btn" data-d52-action="publish" data-d52-id="${e(r.id)}" data-d52-i="${i}">Publish preview</button>`:'<p class="small-note">Not ready: save a CJ shipping-based price for an in-stock variant, then save local drafts online again.</p>'}</article>`).join('')||'<p>No online drafts yet.</p>';
+ el.querySelectorAll('[data-d52-action]').forEach(btn=>btn.addEventListener('click',()=>{
+  const id=btn.dataset.d52Id,action=btn.dataset.d52Action,i=btn.dataset.d52I;
+  if(action==='unpublish'){if(confirm('Remove this preview from the public collection?'))d52Admin(action,{id});return;}
+  const vid=document.getElementById('d52-v-'+i).value,name=document.getElementById('d52-n-'+i).value.trim(),description=document.getElementById('d52-d-'+i).value.trim(),approved=document.getElementById('d52-ok-'+i).checked;
+  if(!name||!description||!approved){document.getElementById('d52-status').textContent='Enter a reviewed title and description and check the approval box first.';return;}
+  if(confirm('Make this product preview public? Customers cannot order it yet.'))d52Admin(action,{id,vid,name,description,approved});
+ }));
+}
+async function d52Admin(action,body={}){
+ const note=document.getElementById('d52-status'),el=document.getElementById('d52-rows'),btn=document.getElementById('d52-list');if(!note||!el||!btn||d52Busy)return;
+ if(!d41Token){note.textContent='Complete an authorized CJ search first.';return;}
+ const token=d41Token,generation=d41Generation,active=()=>d41Token===token&&d41Generation===generation&&document.getElementById('d52-status')===note;
+ d52Busy=true;btn.disabled=true;el.querySelectorAll('button').forEach(b=>b.disabled=true);note.textContent='Connecting to the online catalog…';
+ try{
+  if(action!=='list'){const result=await d52Request(action,body,token);if(!active())return;note.textContent=result.changed?(action==='publish'?'Preview published.':'Preview unpublished.'):'No change.';}
+  const result=await d52Request('list',{},token);if(!active())return;
+  d52Render(result.rows||[],el);note.textContent=(action==='list'?'':note.textContent+' ')+(result.rows||[]).length+' online product(s).';
+ }catch(e){if(active()){if(e.status===401)d41SignOut();note.textContent=String(e.message||e)+'. No automatic retry.';}}
+ finally{d52Busy=false;if(document.getElementById('d52-list')===btn){btn.disabled=false;el.querySelectorAll('button').forEach(b=>b.disabled=false);}}
+}
+
 </script>
 </body>
 </html>
