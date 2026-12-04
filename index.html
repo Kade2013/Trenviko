@@ -3443,6 +3443,7 @@ function d41SignOut(){
  const scan=document.getElementById('d42-start');if(scan)scan.disabled=false;
  d40Render();
  d46Render();
+ const remote=document.getElementById('d51-rows'),note=document.getElementById('d51-status');if(remote)remote.replaceChildren();if(note)note.textContent='Signed out.';
 }
 const D36_ENDPOINT='https://trenviko-ai.satousignant.workers.dev/admin/cj/search';
 function showDay36Finder(){
@@ -3464,6 +3465,7 @@ function showDay36Finder(){
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 45 trending discovery (price fix)</h3><p class="small-note">CJ Trending requests up to 30 supplier-tagged trending products in one search, sorted by seller listing count. Or choose a rotating keyword discovery pack for greater variety. Listing counts are not customer sales. No automatic publishing.</p><label for="d44-pack">Discovery pack</label> <select class="field" id="d44-pack"><option value="trending" selected>CJ Trending (1 supplier search)</option><option value="rotate">Rotate automatically (3 searches per scan)</option><option value="0">Tech, fitness and travel</option><option value="1">Home, sports and desk</option><option value="2">Fitness, travel and home</option><option value="3">Sports, tech and home</option></select><p class="small-note"><label><input type="checkbox" id="d44-diverse" checked onchange="d40Render()"> Hide very similar titles or identical images</label> (uncheck to see all)</p><button class="btn" id="d42-start" type="button" onclick="d42Scan()">Run AutoPilot scan</button> <button class="btn secondary" id="d42-stop" type="button" onclick="d42Stop()" disabled>Stop scan</button><p id="d42-status" class="small-note" role="status" aria-live="polite">Ready to scan.</p></div>
  <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 46 draft importer</h3><p class="small-note">Automatically save shortlisted supplier products as private browser-local drafts after a completed scan. No products are published. Variant prices, currency, stock and shipping must be verified before setting a selling price.</p><label><input type="checkbox" id="d46-auto" checked> Automatically save shortlisted drafts after each scan</label><p><button class="btn secondary" type="button" onclick="d46ImportCurrent()">Save shortlisted drafts now</button> <button class="btn secondary" type="button" onclick="d46Render()">Refresh draft queue</button></p><p class="small-note" id="d46-status" role="status"></p><div id="d46-drafts"></div><hr style="border:0;border-top:1px solid var(--line)"><h3>AutoPilot — Day 47 full product details</h3><p class="small-note">Fetch details for up to two drafts per batch. No publishing. Inventory is a snapshot, not a shipping guarantee.</p><button class="btn secondary" id="d47-start" onclick="d47Batch()">Fetch full details</button><p class="small-note" id="d47-status" role="status"></p></div>
  <div id="d48-panel" class="panel" style="max-width:850px" hidden></div>
+ <div class="panel" style="max-width:850px"><h3>AutoPilot — Day 51 online draft storage</h3><p class="small-note">Copy local drafts to the private Cloudflare database. Saving again updates matching online drafts; no publishing, deletion or local restoration. Only upload reviewed draft data from your trusted device.</p><button class="btn secondary" id="d51-save" onclick="d51Sync()">Save local drafts online</button> <button class="btn secondary" id="d51-list" onclick="d51List()">Check online drafts</button><p id="d51-status" class="small-note" role="status">Ready.</p><div id="d51-rows"></div></div>
  <div id="d36-results" class="grid"></div>
  <details class="panel"><summary>Optional: paste CJ response JSON instead</summary><textarea class="field" style="display:block;width:100%;margin:12px 0" id="d36-json" rows="5" placeholder='Paste full JSON response'></textarea><button class="btn secondary" onclick="d36Parse()">Show pasted products</button></details>
  </section>`;
@@ -3960,6 +3962,46 @@ function d49Apply(){
  document.getElementById('d48-destination').value=destination;
  d48Calculate();
 }
+
+// DAY 51 — owner-only cloud draft upload and private metadata listing.
+let d51Busy=false;
+async function d51Request(action,body,token){
+ const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/products/'+action),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok){const e=Error('HTTP '+res.status+' · '+(data.error||'Database request failed'));e.status=res.status;throw e;}
+ if(data.source!=='trenviko-db-v1')throw Error('Deploy Day 51 Worker first.');
+ return data;
+}
+async function d51Run(upload){
+ const note=document.getElementById('d51-status'),rows=document.getElementById('d51-rows'),save=document.getElementById('d51-save'),list=document.getElementById('d51-list');
+ if(!note||!rows||!save||!list||d51Busy)return;
+ if(!d41Token){note.textContent='Complete an authorized CJ search first.';return;}
+ const token=d41Token,generation=d41Generation;
+ const active=()=>d41Token===token&&d41Generation===generation&&document.getElementById('d51-status')===note;
+ d51Busy=true;save.disabled=list.disabled=true;rows.replaceChildren();let saved=0,skipped=0;
+ try{
+  if(upload){
+   const queue=d46Read(),seen=new Set(),drafts=queue.filter(d=>{if(!/^[A-Za-z0-9_-]{1,150}$/.test(d.supplierId||'')||seen.has(d.supplierId))return false;seen.add(d.supplierId);return true;});
+   skipped=queue.length-drafts.length;
+   if(!drafts.length){note.textContent='No local drafts with valid supplier IDs.';return;}
+   for(let i=0;i<drafts.length;i+=5){
+    if(!active())return;
+    note.textContent='Saving online: '+i+' of '+drafts.length+'…';
+    const data=await d51Request('save',{drafts:drafts.slice(i,i+5)},token);
+    saved+=data.saved;skipped+=data.skipped;
+   }
+  }
+  if(!active())return;
+  note.textContent='Checking online database…';
+  const data=await d51Request('list',{},token);
+  if(!active())return;
+  note.textContent=(upload?saved+' drafts saved or updated online; '+skipped+' skipped. ':'')+data.count+' online draft(s). Nothing published.';
+  for(const d of data.drafts||[]){const item=document.createElement('p');item.className='small-note';item.textContent=d.name+' · '+d.status;rows.appendChild(item);}
+ }catch(e){if(active()){if(e.status===401)d41SignOut();note.textContent=(upload?saved+' saved before stop. ':'')+String(e.message||e)+'. No automatic retry.';}}
+ finally{d51Busy=false;for(const id of ['d51-save','d51-list']){const el=document.getElementById(id);if(el)el.disabled=false;}}
+}
+function d51Sync(){return d51Run(true);}
+function d51List(){return d51Run(false);}
 </script>
 </body>
 </html>
