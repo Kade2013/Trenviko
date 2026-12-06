@@ -4028,9 +4028,10 @@ async function d52Request(action,body,token){
 }
 let d52Busy=false;
 function d52Render(rows,el){
- const e=escapeHTML;el.innerHTML=rows.map((r,i)=>`<article class="saved-item"><strong>${e(r.name)}</strong><p class="small-note">${e(r.status)}</p>${r.status==='published'?`<p>${e(r.listing?.name||r.name)} · $${e(r.listing?.price??'—')} USD</p><button class="small-btn" data-d52-action="unpublish" data-d52-id="${e(r.id)}">Unpublish</button>`:r.options?.length?`<div class="form-grid"><label class="wide">Priced variant<select class="field" id="d52-v-${i}">${r.options.map(x=>`<option value="${e(x.vid)}">${e(x.variant)} · $${e(x.price.toFixed(2))} USD · ${e(x.to)}</option>`).join('')}</select></label><label class="wide">Customer-facing title<input class="field" maxlength="100" id="d52-n-${i}" value="${e(r.name.slice(0,100))}"></label><label class="wide">Reviewed product description<textarea class="field" maxlength="1000" id="d52-d-${i}" placeholder="Describe the selected variant accurately, without unverified claims."></textarea></label><label class="wide" style="display:flex;align-items:center"><input type="checkbox" id="d52-ok-${i}"> I reviewed this variant, photos, description, safety, stock, price and shipping estimate.</label></div><button class="btn" data-d52-action="publish" data-d52-id="${e(r.id)}" data-d52-i="${i}">Publish preview</button>`:'<p class="small-note">Not ready: save a CJ shipping-based price for an in-stock variant, then save local drafts online again.</p>'}</article>`).join('')||'<p>No online drafts yet.</p>';
+ const e=escapeHTML;el.innerHTML=rows.map((r,i)=>`<article class="saved-item"><strong>${e(r.name)}</strong><p class="small-note">${e(r.status)}</p>${r.status==='published'?`<p>${e(r.listing?.name||r.name)} · $${e(r.listing?.price??'—')} USD</p><button class="small-btn" data-d52-action="unpublish" data-d52-id="${e(r.id)}">Unpublish</button> <button class="small-btn" data-d52-action="test-checkout" data-d52-id="${e(r.id)}">Day 54 · Open test checkout</button>`:r.options?.length?`<div class="form-grid"><label class="wide">Priced variant<select class="field" id="d52-v-${i}">${r.options.map(x=>`<option value="${e(x.vid)}">${e(x.variant)} · $${e(x.price.toFixed(2))} USD · ${e(x.to)}</option>`).join('')}</select></label><label class="wide">Customer-facing title<input class="field" maxlength="100" id="d52-n-${i}" value="${e(r.name.slice(0,100))}"></label><label class="wide">Reviewed product description<textarea class="field" maxlength="1000" id="d52-d-${i}" placeholder="Describe the selected variant accurately, without unverified claims."></textarea></label><label class="wide" style="display:flex;align-items:center"><input type="checkbox" id="d52-ok-${i}"> I reviewed this variant, photos, description, safety, stock, price and shipping estimate.</label></div><button class="btn" data-d52-action="publish" data-d52-id="${e(r.id)}" data-d52-i="${i}">Publish preview</button>`:'<p class="small-note">Not ready: save a CJ shipping-based price for an in-stock variant, then save local drafts online again.</p>'}</article>`).join('')||'<p>No online drafts yet.</p>';
  el.querySelectorAll('[data-d52-action]').forEach(btn=>btn.addEventListener('click',()=>{
   const id=btn.dataset.d52Id,action=btn.dataset.d52Action,i=btn.dataset.d52I;
+  if(action==='test-checkout'){d54Checkout(id,btn);return;}
   if(action==='unpublish'){if(confirm('Remove this preview from the public collection?'))d52Admin(action,{id});return;}
   const vid=document.getElementById('d52-v-'+i).value,name=document.getElementById('d52-n-'+i).value.trim(),description=document.getElementById('d52-d-'+i).value.trim(),approved=document.getElementById('d52-ok-'+i).checked;
   if(!name||!description||!approved){document.getElementById('d52-status').textContent='Enter a reviewed title and description and check the approval box first.';return;}
@@ -4078,6 +4079,28 @@ function d53Render(data){
  const r=d53Evaluate(q,g.cap,g.min,g.minimumMargin),usd=n=>'$'+n.toFixed(2)+' USD';
  const label=r.status==='hold'?'HOLD — cannot meet your profit targets at this competitive price':r.status==='adjust'?'ADJUST — the market ceiling can support your targets, but the suggested price needs adjustment':'CANDIDATE — suggested price meets your entered targets and ceiling';
  out.innerHTML=`<p><strong>${label}</strong></p><div class="profit-results"><div class="result-box"><span>Minimum price meeting both targets</span><strong>${usd(r.floor)}</strong></div><div class="result-box"><span>Estimated profit at market ceiling</span><strong>${usd(r.top.profit)}</strong></div><div class="result-box"><span>Estimated margin at market ceiling</span><strong>${r.top.margin.toFixed(1)}%</strong></div></div><p class="small-note">${q.shippingQuote?'Current CJ quote selected.':'No current CJ quote attached; obtain a fresh supplier quote before publishing.'} Estimates depend on your cost inputs and comparable price. No market demand or delivery reliability verified.</p>`;
+}
+
+
+// Day 54 — Stripe hosted test checkout, only in the admin publishing area.
+let d54Busy=false;
+async function d54Checkout(id,button){
+ const note=document.getElementById('d52-status');
+ if(!note||d54Busy)return;
+ if(!d41Token){note.textContent='Complete an authorized CJ search first.';return;}
+ if(!confirm('Open Stripe TEST checkout for one unit? Use only fictional contact details and Stripe test card numbers. No real charge or order.'))return;
+ const token=d41Token,generation=d41Generation;
+ const active=()=>d41Token===token&&d41Generation===generation&&document.getElementById('d52-status')===note;
+ d54Busy=true;button.disabled=true;note.textContent='Creating a sandbox checkout…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/checkout/test'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({id})});
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok){if(res.status===401)d41SignOut();throw Error('HTTP '+res.status+' · '+(data.error||'Checkout unavailable'));}
+  if(data.source!=='trenviko-test-checkout-v1'||new URL(data.url).origin!=='https://checkout.stripe.com')throw Error('Invalid sandbox checkout response');
+  note.textContent='Opening Stripe sandbox checkout. No real order will be placed.';
+  window.location.assign(data.url);
+ }catch(e){if(active())note.textContent=String(e.message||e)+'. No automatic retry.';}
+ finally{d54Busy=false;button.disabled=false;}
 }
 
 </script>
