@@ -1292,7 +1292,7 @@ function showHome(){
   <section class="section" id="shop">
    <div class="eyebrow">FIND SOMETHING GOOD</div>
    <h2>All the good stuff</h2>
-   <div class="panel" id="d52-public"><h3>New TRENVIKO collection</h3><p class="small-note">Published product previews · USD · Ordering is not available yet.</p><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div>
+   <div class="panel" id="d52-public"><h3>New TRENVIKO collection</h3><p class="small-note">Published product previews · USD · Real ordering is not available yet.</p><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button></div><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div>
 
    <div class="shop-toolbar">
     <input class="search-box" id="shop-search"
@@ -3421,7 +3421,7 @@ function d41Remember(token){
 function d41Forget(){
  d41Generation++;
  d41Token='';
- try{sessionStorage.removeItem(D41_SESSION_KEY);}catch{}
+ try{sessionStorage.removeItem(D41_SESSION_KEY);sessionStorage.removeItem('trenviko.test.order.v1');}catch{}
 }
 function d41UpdateLogin(){
  const field=document.getElementById('d36-token');
@@ -4012,13 +4012,15 @@ function d51List(){return d51Run(false);}
 // DAY 52 — public product previews, separate from the existing local demo cart.
 async function d52LoadPublic(){
  const note=document.getElementById('d52-public-status'),grid=document.getElementById('d52-public-grid');if(!note||!grid)return;
+ d57Init();
  try{
   const res=await fetch(D36_ENDPOINT.replace(/\/admin\/cj\/search$/,'/catalog'),{method:'POST',mode:'cors',cache:'no-store'});
   const data=await res.json();if(!res.ok||data.source!=='trenviko-catalog-v1'||!Array.isArray(data.products))throw Error('Online collection unavailable');
   if(document.getElementById('d52-public-grid')!==grid)return;
   const e=escapeHTML,items=data.products.filter(x=>d46Image(x.image)&&typeof x.name==='string'&&typeof x.description==='string'&&Number.isFinite(x.price)&&x.price>0);
-  note.textContent=items.length?items.length+' published preview(s). Checkout coming later.':'No published products yet.';
-  grid.innerHTML=items.map(x=>`<article class="card"><img class="product-image" src="${e(d46Image(x.image))}" alt="${e(x.name)}" loading="lazy"><div class="category">ONLINE COLLECTION</div><h3>${e(x.name)}</h3><p>${e(x.variant||'')}</p><p class="description">${e(x.description)}</p><p class="price">$${x.price.toFixed(2)} USD</p><p class="small-note">Estimated shipping destination: ${x.to==='CA'?'Canada':'United States'} · Preview only; not available to order.</p></article>`).join('');
+  note.textContent=items.length?items.length+' published preview(s). '+(d41Token?'Admin sandbox checkout available.':'Real checkout coming later.'):'No published products yet.';
+  grid.innerHTML=items.map(x=>`<article class="card"><img class="product-image" src="${e(d46Image(x.image))}" alt="${e(x.name)}" loading="lazy"><div class="category">ONLINE COLLECTION</div><h3>${e(x.name)}</h3><p>${e(x.variant||'')}</p><p class="description">${e(x.description)}</p><p class="price">$${x.price.toFixed(2)} USD</p><p class="small-note">Estimated shipping destination: ${x.to==='CA'?'Canada':'United States'} · Preview only; not available to order.</p>${d41Token?`<button class="btn" data-d57-buy="${e(x.id)}">Test buy · sandbox only</button>`:''}</article>`).join('');
+  grid.querySelectorAll('[data-d57-buy]').forEach(b=>b.addEventListener('click',()=>d57Buy(b.dataset.d57Buy,b)));
  }catch{if(document.getElementById('d52-public-grid')===grid)note.textContent='Online collection temporarily unavailable.';}
 }
 async function d52Request(action,body,token){
@@ -4097,10 +4099,62 @@ async function d54Checkout(id,button){
   const data=await res.json().catch(()=>({}));if(!active())return;
   if(!res.ok){if(res.status===401)d41SignOut();throw Error('HTTP '+res.status+' · '+(data.error||'Checkout unavailable'));}
   if(data.source!=='trenviko-test-checkout-v1'||new URL(data.url).origin!=='https://checkout.stripe.com')throw Error('Invalid sandbox checkout response');
+  d57Remember(data.sessionId);
   note.textContent='Opening Stripe sandbox checkout. No real order will be placed.';
   window.location.assign(data.url);
  }catch(e){if(active())note.textContent=String(e.message||e)+'. No automatic retry.';}
  finally{d54Busy=false;button.disabled=false;}
+}
+
+
+// Day 57: storefront sandbox checkout preview and private status of the latest test order.
+function d57Remember(sid){
+ if(typeof sid!=='string'||!/^cs_test_[A-Za-z0-9_]{1,250}$/.test(sid))throw Error('Deploy Day 57 Worker before testing checkout');
+ try{sessionStorage.setItem('trenviko.test.order.v1',sid);}catch{throw Error('Browser session storage is unavailable');}
+}
+function d57Read(){try{return sessionStorage.getItem('trenviko.test.order.v1')||'';}catch{return '';}}
+function d57Init(){
+ const panel=document.getElementById('d57-status-panel');if(!panel)return;
+ panel.hidden=!d41Token||!d57Read();
+ if(!panel.hidden){
+  const returned=new URLSearchParams(location.search).get('checkout_test');
+  if(returned==='cancelled')document.getElementById('d57-status').textContent='Checkout cancelled. Refresh to check the latest recorded status.';
+  else d57Refresh();
+ }
+}
+async function d57Buy(id,button){
+ const note=document.getElementById('d52-public-status');if(!note||d54Busy||!d41Token)return;
+ if(!confirm('Open a test checkout for one unit? Use only fictional contact details and a Stripe test card. No real payment or shipment.'))return;
+ const token=d41Token,generation=d41Generation;
+ const active=()=>d41Token===token&&d41Generation===generation&&document.getElementById('d52-public-status')===note;
+ d54Busy=true;button.disabled=true;note.textContent='Creating a sandbox checkout…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/checkout/test'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({id})});
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok){if(res.status===401)d41SignOut();throw Error('HTTP '+res.status+' · '+(data.error||'Checkout unavailable'));}
+  if(data.source!=='trenviko-test-checkout-v1'||new URL(data.url).origin!=='https://checkout.stripe.com')throw Error('Invalid sandbox checkout response');
+  d57Remember(data.sessionId);window.location.assign(data.url);
+ }catch(e){if(document.getElementById('d52-public-status')===note)note.textContent=String(e.message||e)+'. No automatic retry.';}
+ finally{d54Busy=false;button.disabled=false;}
+}
+async function d57Refresh(){
+ const note=document.getElementById('d57-status'),button=document.getElementById('d57-refresh'),panel=document.getElementById('d57-status-panel');
+ const sid=d57Read(),token=d41Token,generation=d41Generation;
+ if(!note||!button||!panel||!sid||!token||button.disabled)return;
+ const active=()=>d41Token===token&&d41Generation===generation&&d57Read()===sid&&document.getElementById('d57-status')===note;
+ button.disabled=true;note.textContent='Checking recorded payment…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/checkout/test-status'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({sessionId:sid})});
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok){if(res.status===401){d41SignOut();panel.hidden=true;return;}throw Error('HTTP '+res.status+' · '+(data.error||'Status unavailable'));}
+  if(data.source!=='trenviko-test-status-v1')throw Error('Deploy Day 57 Worker first');
+  note.textContent=data.recorded?'Test payment: '+data.paymentStatus+' · $'+(data.amount/100).toFixed(2)+' '+String(data.currency).toUpperCase()+' · Fulfillment queue: '+data.queueStatus+' · No real shipment.':'No confirmed test payment recorded yet. If you paid, refresh to check again.';
+ }catch(e){if(active())note.textContent=String(e.message||e)+'.';}
+ finally{button.disabled=false;}
+}
+// Show the Shop section after Stripe returns; status is verified from the database, not the URL.
+if(['returned','cancelled'].includes(new URLSearchParams(location.search).get('checkout_test'))){
+ queueMicrotask(()=>document.getElementById('shop')?.scrollIntoView());
 }
 
 </script>
