@@ -721,6 +721,23 @@ footer{background:#061113;border-top:1px solid #ffffff19}
 /* DAY 59: hide legacy demo navigation and demo-only assistant on the public store. */
 .d59-legacy-nav,.tv-chat-launch,.tv-chat-panel{display:none!important}
 @media(max-width:650px){.mobile-shop-nav{grid-template-columns:repeat(2,1fr)}}
+
+/* Day 61 storefront refresh — public catalog only, no demo products. */
+body:has(.tv61-store){background:radial-gradient(ellipse at 75% 4%,#193c35 0%,transparent 35%),#081719}
+.tv61-store{max-width:1550px;margin:auto;color:#f5fff9;--tv-soft:#b8cfc6;--tv-accent:#c7ffe1}
+.tv61-store .tv61-hero{margin:22px clamp(14px,4vw,65px) 0;display:grid;grid-template-columns:1.04fr .96fr;gap:clamp(20px,4vw,65px);align-items:center;min-height:510px;padding:clamp(30px,5vw,76px);border:1px solid #47796a;border-radius:32px;background:radial-gradient(ellipse at 79% 45%,#3d7563 0%,transparent 55%),linear-gradient(120deg,#0d2529,#173b35);overflow:hidden;box-shadow:0 28px 60px #0005}
+.tv61-hero h1{font-size:clamp(45px,6.6vw,99px);line-height:.98;letter-spacing:-.075em;margin:19px 0 24px;text-wrap:balance}.tv61-hero h1 em{font-style:normal;color:var(--tv-accent)}
+.tv61-hero p{font-size:clamp(15px,1.3vw,19px);color:#d1e4dc;line-height:1.65;max-width:510px}.tv61-hero .btn{padding:15px 25px;margin-top:12px}.tv61-kicker{display:inline-flex;align-items:center;gap:8px;letter-spacing:.15em;font-size:11px;font-weight:800;text-transform:uppercase;border:1px solid #6c9a89;padding:8px 13px;border-radius:99px;color:var(--tv-accent)}
+.tv61-stage{min-width:0;min-height:340px;position:relative;display:grid;align-items:center}.tv61-stage:before{content:'';position:absolute;inset:5%;border:1px solid #aaf2d33a;border-radius:50%;transform:rotate(-19deg);pointer-events:none}.tv61-stage-empty{display:grid;place-items:center;min-height:340px;border:1px solid #ffffff24;border-radius:24px;background:#0e272c60;color:#a6d9c7}.tv61-stage-empty b{font-size:clamp(80px,15vw,180px);letter-spacing:-.12em;color:#a6d9c725}.tv61-stage-empty span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:20px}
+.tv61-collage{display:grid;grid-template-columns:1.35fr .85fr;gap:12px;position:relative;align-items:stretch}.tv61-collage.solo{grid-template-columns:1fr;max-width:430px;margin:auto;width:100%}.tv61-feature,.tv61-mini{min-width:0;background:#edf2ed;color:#15342b;border-radius:20px;overflow:hidden;border:1px solid #ffffff65;box-shadow:0 15px 30px #0004}.tv61-feature{display:flex;flex-direction:column;justify-content:space-between}.tv61-feature img{width:100%;aspect-ratio:1/1;object-fit:contain;display:block;padding:9px}.tv61-feature-caption{padding:15px 17px;background:#0f2c2d;color:white;display:grid;gap:5px}.tv61-feature-caption span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#b9edda}.tv61-feature-caption strong{font-size:15px;line-height:1.3;overflow-wrap:anywhere}.tv61-feature-caption small{font-size:13px;color:#c7ffe1}.tv61-minis{display:grid;gap:12px;align-content:stretch}.tv61-mini img{width:100%;aspect-ratio:1.2;object-fit:contain;display:block;padding:7px}.tv61-mini span{display:block;font-size:12px;padding:8px 10px;font-weight:700;overflow-wrap:anywhere;line-height:1.25}
+.tv61-strip{margin:0 clamp(14px,4vw,65px);padding:17px 0;border-bottom:1px solid #36574d;display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;font-size:12px;color:#c9e2d7}.tv61-strip span:before{content:'✦';color:#b4ffdb;margin-right:8px}
+.tv61-store .tv61-shop{padding:clamp(40px,5vw,80px) clamp(14px,4vw,65px);scroll-margin-top:85px}.tv61-shop-heading{display:flex;align-items:end;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:23px}.tv61-shop-heading h2{font-size:clamp(32px,4.4vw,60px);letter-spacing:-.06em;line-height:1.05;margin:10px 0}.tv61-shop-heading p{color:var(--tv-soft);margin:0;font-size:15px}.tv61-count{font-size:13px;color:var(--tv-soft);border:1px solid #426358;border-radius:999px;padding:10px 16px}.tv61-store #d52-public{padding:0;border:0;background:transparent;margin:0}.tv61-store .shop-toolbar{margin:12px 0;display:flex;gap:10px;padding:10px;background:#10292a;border:1px solid #35564f;border-radius:15px}.tv61-store .search-box{flex:1;min-width:160px}.tv61-store .sort-select{min-width:155px}.tv61-categories{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.tv61-categories button{background:#10282b;color:#d0e7dc;border:1px solid #406159;border-radius:99px;padding:10px 16px;font-weight:700;font-size:13px}.tv61-categories button[aria-pressed=true]{background:#c7ffe1;color:#0c241b;border-color:#c7ffe1}
+.tv61-store #d52-public-status{font-size:13px;color:#b7d0c4;margin:16px 0;min-height:20px}.tv61-store #d52-public-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.tv61-product{min-width:0;background:linear-gradient(155deg,#173736,#102629);border:1px solid #365650;border-radius:21px;padding:10px;display:flex;flex-direction:column;box-shadow:0 12px 24px #0003;transition:border-color .2s,transform .2s;overflow:hidden}.tv61-product:hover{transform:translateY(-3px);border-color:#86c9a8}.tv61-product-img{aspect-ratio:1/1;position:relative;background:#eff3ef;border-radius:13px;overflow:hidden}.tv61-product-img img{width:100%;height:100%;object-fit:contain;display:block;padding:8px;transition:transform .35s}.tv61-product:hover img{transform:scale(1.035)}.tv61-preview-label{position:absolute;top:10px;left:10px;background:#102c2deb;color:#e2fff0;padding:5px 9px;border-radius:50px;font-weight:700;font-size:10px;letter-spacing:.05em}.tv61-product-body{display:flex;flex-direction:column;flex:1;padding:13px 8px 8px;gap:8px}.tv61-product-body h3{font-size:clamp(16px,1.4vw,20px);line-height:1.25;margin:0;letter-spacing:-.02em;overflow-wrap:anywhere}.tv61-product-body .tv61-variant{font-size:12px;color:#bdd1c6;overflow-wrap:anywhere;margin:0}.tv61-product-body .tv61-desc{font-size:13px;line-height:1.6;color:#c6d9d0;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.tv61-product-body .tv61-price{font-size:25px;letter-spacing:-.05em;color:#c7ffe1;font-weight:800;margin:auto 0 0;padding-top:7px}.tv61-price small{font-size:11px;letter-spacing:.06em;font-weight:600;color:#b7cfc2}.tv61-product-body details{margin:0;padding:11px 12px;background:#0c2327;border:1px solid #3b5d54;border-radius:10px;font-size:12px}.tv61-product-body details p{line-height:1.6;overflow-wrap:anywhere;margin:10px 0;color:#d4e5db}.tv61-product-body details summary{color:#d9f9e9}.tv61-product-body .btn{width:100%;margin-top:3px;font-size:12px}.tv61-empty{grid-column:1/-1;border:1px dashed #52746a;padding:34px 22px;text-align:center;border-radius:18px;color:#c5dcd0;background:#0e272b}.tv61-store #d57-status-panel{border:1px solid #537d6c;background:#142f30;padding:18px;border-radius:14px;margin:0 0 20px}.tv61-store #d57-status-panel h3{margin:0 0 8px}.tv61-bottom{margin:0 clamp(14px,4vw,65px) 50px;padding:clamp(24px,4vw,45px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;background:linear-gradient(110deg,#20483b,#102c30);border:1px solid #4c7162;border-radius:23px}.tv61-bottom h2{margin:6px 0;font-size:clamp(24px,3vw,38px);letter-spacing:-.04em}.tv61-bottom p{color:#c3d8ce;margin:8px 0;max-width:650px}.tv61-store button:focus-visible,.tv61-store summary:focus-visible{outline:2px solid #b4ffdb;outline-offset:3px}
+@media(max-width:1050px){.tv61-store #d52-public-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.tv61-store .tv61-hero{min-height:420px;padding:36px}}
+@media(max-width:760px){.tv61-store .tv61-hero{grid-template-columns:1fr;min-height:0;padding:28px 23px;border-radius:23px}.tv61-stage{min-height:200px;max-width:500px;width:100%;margin:auto}.tv61-stage-empty{min-height:210px}.tv61-store #d52-public-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tv61-product{padding:7px;border-radius:16px}.tv61-product-body{padding:10px 4px 4px;gap:7px}.tv61-product-body .tv61-price{font-size:21px}.tv61-store .shop-toolbar{flex-wrap:wrap}.tv61-store .sort-select{width:100%}.tv61-strip{justify-content:center;gap:7px 15px}.tv61-hero h1{font-size:clamp(43px,10vw,70px)}.tv61-collage{gap:8px}.tv61-minis{gap:8px}.tv61-feature,.tv61-mini{border-radius:14px}.tv61-feature-caption{padding:11px}.tv61-feature-caption strong{font-size:13px}.tv61-mini span{font-size:11px}}
+@media(max-width:380px){.tv61-store #d52-public-grid{grid-template-columns:1fr}.tv61-collage{grid-template-columns:1fr}.tv61-minis{grid-template-columns:1fr 1fr}.tv61-feature img{aspect-ratio:1.2}}
+@media(prefers-reduced-motion:reduce){.tv61-product,.tv61-product-img img{transition:none}.tv61-product:hover{transform:none}}
+
 </style>
 </head>
 
@@ -1225,18 +1242,16 @@ function featuredProducts(){
 // DAY 59 — published supplier collection only; old local demo catalog remains in builder tools.
 function showHome(){
  currentPage="home";activeCategory="All";searchTerm="";sortMode="featured";
- app.innerHTML=`
- <section class="hero" style="min-height:320px">
- <div class="eyebrow">THE TRENVIKO EDIT</div><h1>Discover more.<br><em>Love what you find.</em></h1>
- <p class="description">Explore our growing collection of everyday finds. Product previews are available while we prepare the store for launch.</p>
- <button class="btn" onclick="openShop()">Explore the collection ↗</button>
- </section>
- <section class="section" id="shop"><div class="eyebrow">OUR COLLECTION</div><h2>Discover what's next</h2>
-   <div class="panel" id="d52-public"><h3>TRENVIKO collection</h3><p class="small-note">Published product previews · USD · Real ordering is not available yet.</p><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button></div><div class="shop-toolbar"><input id="d59-search" class="search-box" type="search" placeholder="Search the collection…" aria-label="Search online products" oninput="d59RenderPublic()"><select class="sort-select" id="d59-sort" aria-label="Sort online products" onchange="d59RenderPublic()"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></div><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div>
- </section>`;
- navigate();queueMicrotask(d52LoadPublic);
+ app.innerHTML=`<div class="tv61-store">
+ <section class="tv61-hero"><div><span class="tv61-kicker">✦ The TRENVIKO edit</span><h1>Better finds.<br><em>Better everyday.</em></h1><p>Explore practical products for your home, your pets and your everyday routine. Discover our growing collection of supplier product previews.</p><button class="btn" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Explore the collection ↗</button></div><div class="tv61-stage" id="tv61-stage"><div class="tv61-stage-empty"><b>T</b><span>Discover what's next</span></div></div></section>
+ <div class="tv61-strip"><span>Everyday discoveries</span><span>Real supplier product previews</span><span>Prices in USD · Checkout in testing</span></div>
+ <section class="tv61-shop" id="shop"><div class="tv61-shop-heading"><div><div class="eyebrow">The collection</div><h2>Find your next favorite.</h2><p>Explore the latest additions to TRENVIKO.</p></div><span class="tv61-count" id="tv61-count">Loading collection…</span></div>
+ <div id="d52-public"><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button></div>
+ <div class="tv61-categories" id="tv61-categories" aria-label="Product categories"></div><div class="shop-toolbar"><input id="d59-search" class="search-box" type="search" placeholder="Search the collection…" aria-label="Search online products" oninput="d59RenderPublic()"><select class="sort-select" id="d59-sort" aria-label="Sort online products" onchange="d59RenderPublic()"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></div><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div></section>
+ <section class="tv61-bottom"><div><div class="eyebrow">Discover what's next</div><h2>More good finds are on the way.</h2><p>TRENVIKO is preparing its catalog for launch. Browse the current collection, or learn more about the store.</p></div><button class="btn hero-outline" onclick="showAbout()">About TRENVIKO ↗</button></section></div>`;
+ navigate();queueMicrotask(()=>{d61StyleCategory='All';d52LoadPublic();});
 }
-function openShop(){showHome();document.getElementById("shop").scrollIntoView({behavior:"smooth"});}
+function openShop(){if(!document.getElementById('shop'))showHome();document.getElementById("shop").scrollIntoView({behavior:"smooth"});closeMenu();}
 function openCollection(){openShop();}
 
 function renderFilters(){
@@ -3932,15 +3947,34 @@ function d51List(){return d51Run(false);}
 
 // DAY 52 — public product previews, separate from the existing local demo cart.
 let d59PublicItems=[];
+let d61StyleCategory='All';
+function d61StyleGroup(x){
+ const n=String(x.name).toLowerCase();
+ if(/\b(pet|dog|cat|slicker|grooming)\b/.test(n))return 'Pet care';
+ if(/\b(car|vehicle|dashboard|automotive)\b/.test(n))return 'Auto';
+ if(/\b(phone|laptop|tablet|charger|cable|keyboard|computer|headphone|earbud)\b/.test(n))return 'Tech';
+ if(/\b(fitness|workout|gym|exercise|training|sport|sports)\b/.test(n))return 'Fitness';
+ if(/\b(storage|organizer|organisation|organization|home|kitchen|packing|canvas|cupboard)\b/.test(n))return 'Home & storage';
+ return 'Everyday finds';
+}
+function d61StyleHero(){
+ const stage=document.getElementById('tv61-stage'),count=document.getElementById('tv61-count');if(!stage||!count)return;
+ const list=d59PublicItems.slice(0,3),e=escapeHTML;
+ count.textContent=d59PublicItems.length+' product preview'+(d59PublicItems.length===1?'':'s');
+ if(!list.length){stage.innerHTML='<div class="tv61-stage-empty"><b>T</b><span>Discover what’s next</span></div>';return;}
+ const x=list[0];stage.innerHTML=`<div class="tv61-collage ${list.length===1?'solo':''}"><div class="tv61-feature"><img src="${e(d46Image(x.image))}" alt="${e(x.name)}" fetchpriority="high"><div class="tv61-feature-caption"><span>From the collection</span><strong>${e(x.name)}</strong><small>$${x.price.toFixed(2)} USD</small></div></div>${list.length>1?`<div class="tv61-minis">${list.slice(1).map(y=>`<div class="tv61-mini"><img src="${e(d46Image(y.image))}" alt="${e(y.name)}"><span>${e(y.name)}</span></div>`).join('')}</div>`:''}</div>`;
+}
 function d59RenderPublic(){
- const grid=document.getElementById('d52-public-grid'),note=document.getElementById('d52-public-status');if(!grid||!note)return;
+ const grid=document.getElementById('d52-public-grid'),note=document.getElementById('d52-public-status'),cats=document.getElementById('tv61-categories');if(!grid||!note)return;
  const search=(document.getElementById('d59-search')?.value||'').trim().toLowerCase(),sort=document.getElementById('d59-sort')?.value;
- const e=escapeHTML,items=d59PublicItems.filter(x=>(x.name+' '+x.description+' '+(x.variant||'')).toLowerCase().includes(search));
+ const groups=['All',...new Set(d59PublicItems.map(d61StyleGroup))];if(!groups.includes(d61StyleCategory))d61StyleCategory='All';
+ if(cats){const existing=[...cats.querySelectorAll('button')].map(b=>b.dataset.group);if(existing.join('|')!==groups.join('|')){cats.replaceChildren(...groups.map(g=>{const b=document.createElement('button');b.type='button';b.textContent=g;b.dataset.group=g;b.addEventListener('click',()=>{d61StyleCategory=g;d59RenderPublic();});return b;}));}cats.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===d61StyleCategory)));}
+ const e=escapeHTML,items=d59PublicItems.filter(x=>(d61StyleCategory==='All'||d61StyleGroup(x)===d61StyleCategory)&&(x.name+' '+x.description+' '+(x.variant||'')).toLowerCase().includes(search));
  if(sort==='price-low')items.sort((a,b)=>a.price-b.price);else if(sort==='price-high')items.sort((a,b)=>b.price-a.price);else if(sort==='name')items.sort((a,b)=>a.name.localeCompare(b.name));
- note.textContent=d59PublicItems.length?items.length+' of '+d59PublicItems.length+' published preview(s). '+(d41Token?'Admin sandbox checkout available.':'Real checkout coming later.'):'No published products yet.';
-  grid.innerHTML=items.map(x=>`<article class="card"><img class="product-image" src="${e(d46Image(x.image))}" alt="${e(x.name)}" loading="lazy"><div class="category">ONLINE COLLECTION</div><h3>${e(x.name)}</h3><p>${e(x.variant||'')}</p><p class="description">${e(x.description)}</p><p class="price">$${x.price.toFixed(2)} USD</p><p class="small-note">Estimated shipping destination: ${x.to==='CA'?'Canada':'United States'} · Preview only; not available to order.</p>${d41Token?`<button class="btn" data-d57-buy="${e(x.id)}">Test buy · sandbox only</button>`:''}</article>`).join('');
-  grid.querySelectorAll('[data-d57-buy]').forEach(b=>b.addEventListener('click',()=>d57Buy(b.dataset.d57Buy,b)));
- if(!items.length&&d59PublicItems.length)grid.textContent='No published products match your search.';
+ note.textContent=d59PublicItems.length?items.length+' of '+d59PublicItems.length+' product previews · '+(d41Token?'Admin sandbox checkout available.':'Real ordering is not available yet.'):'No published products yet.';
+ grid.innerHTML=items.map(x=>`<article class="tv61-product"><div class="tv61-product-img"><img src="${e(d46Image(x.image))}" alt="${e(x.name)}" loading="lazy"><span class="tv61-preview-label">PREVIEW</span></div><div class="tv61-product-body"><div class="category">${e(d61StyleGroup(x))}</div><h3>${e(x.name)}</h3>${x.variant?`<p class="tv61-variant">${e(x.variant)}</p>`:''}<p class="tv61-desc">${e(x.description)}</p><p class="tv61-price">$${x.price.toFixed(2)} <small>USD</small></p><details><summary>Product details</summary><p>${e(x.description)}</p><p>Estimated shipping destination: ${x.to==='CA'?'Canada':'United States'}.</p><p>Preview only. Real ordering is not available yet.</p></details>${d41Token?`<button class="btn" data-d57-buy="${e(x.id)}">Test buy · sandbox only</button>`:''}</div></article>`).join('');
+ grid.querySelectorAll('[data-d57-buy]').forEach(b=>b.addEventListener('click',()=>d57Buy(b.dataset.d57Buy,b)));
+ if(!items.length)grid.innerHTML='<div class="tv61-empty">'+(d59PublicItems.length?'No products match your search. Try another category or keyword.':'The collection is growing. Check back for new product previews.')+'</div>';
 }
 async function d52LoadPublic(){
  const note=document.getElementById('d52-public-status'),grid=document.getElementById('d52-public-grid');if(!note||!grid)return;
@@ -3950,8 +3984,8 @@ async function d52LoadPublic(){
   const data=await res.json();if(!res.ok||data.source!=='trenviko-catalog-v1'||!Array.isArray(data.products))throw Error('Online collection unavailable');
   if(document.getElementById('d52-public-grid')!==grid)return;
   d59PublicItems=data.products.filter(x=>d46Image(x.image)&&typeof x.name==='string'&&typeof x.description==='string'&&Number.isFinite(x.price)&&x.price>0);
-  d59RenderPublic();
- }catch{if(document.getElementById('d52-public-grid')===grid)note.textContent='Online collection temporarily unavailable.';}
+  d61StyleHero();d59RenderPublic();
+ }catch{if(document.getElementById('d52-public-grid')===grid){note.textContent='Online collection temporarily unavailable.';const count=document.getElementById('tv61-count');if(count)count.textContent='Collection unavailable';grid.innerHTML='<div class="tv61-empty">Unable to load the collection. <button class="small-btn" onclick="d52LoadPublic()">Try again</button></div>';}}
 }
 async function d52Request(action,body,token){
  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/catalog/'+action),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(body)});
