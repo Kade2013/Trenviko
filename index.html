@@ -1246,7 +1246,7 @@ function showHome(){
  <section class="tv61-hero"><div><span class="tv61-kicker">✦ The TRENVIKO edit</span><h1>Better finds.<br><em>Better everyday.</em></h1><p>Explore practical products for your home, your pets and your everyday routine. Discover our growing collection of supplier product previews.</p><button class="btn" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Explore the collection ↗</button></div><div class="tv61-stage" id="tv61-stage"><div class="tv61-stage-empty"><b>T</b><span>Discover what's next</span></div></div></section>
  <div class="tv61-strip"><span>Everyday discoveries</span><span>Real supplier product previews</span><span>Prices in USD · Checkout in testing</span></div>
  <section class="tv61-shop" id="shop"><div class="tv61-shop-heading"><div><div class="eyebrow">The collection</div><h2>Find your next favorite.</h2><p>Explore the latest additions to TRENVIKO.</p></div><span class="tv61-count" id="tv61-count">Loading collection…</span></div>
- <div id="d52-public"><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button></div>
+ <div id="d52-public"><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button> <button class="small-btn" id="d62-simulate" onclick="d62RunSimulation()" hidden>Day 62 · Simulate fulfillment</button><p class="small-note" id="d62-result" role="status"></p></div>
  <div class="tv61-categories" id="tv61-categories" aria-label="Product categories"></div><div class="shop-toolbar"><input id="d59-search" class="search-box" type="search" placeholder="Search the collection…" aria-label="Search online products" oninput="d59RenderPublic()"><select class="sort-select" id="d59-sort" aria-label="Sort online products" onchange="d59RenderPublic()"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></div><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div></section>
  <section class="tv61-bottom"><div><div class="eyebrow">Discover what's next</div><h2>More good finds are on the way.</h2><p>TRENVIKO is preparing its catalog for launch. Browse the current collection, or learn more about the store.</p></div><button class="btn hero-outline" onclick="showAbout()">About TRENVIKO ↗</button></section></div>`;
  navigate();queueMicrotask(()=>{d61StyleCategory='All';d52LoadPublic();});
@@ -4080,6 +4080,8 @@ function d57Read(){try{return sessionStorage.getItem('trenviko.test.order.v1')||
 function d57Init(){
  const panel=document.getElementById('d57-status-panel');if(!panel)return;
  panel.hidden=!d41Token||!d57Read();
+ const result=document.getElementById('d62-result');if(panel.hidden&&result)result.textContent='';
+ const sim=document.getElementById('d62-simulate');if(panel.hidden&&sim)sim.hidden=true;
  if(!panel.hidden){
   const returned=new URLSearchParams(location.search).get('checkout_test');
   if(returned==='cancelled')document.getElementById('d57-status').textContent='Checkout cancelled. Refresh to check the latest recorded status.';
@@ -4106,16 +4108,38 @@ async function d57Refresh(){
  const sid=d57Read(),token=d41Token,generation=d41Generation;
  if(!note||!button||!panel||!sid||!token||button.disabled)return;
  const active=()=>d41Token===token&&d41Generation===generation&&d57Read()===sid&&document.getElementById('d57-status')===note;
+ const sim=document.getElementById('d62-simulate');if(sim)sim.hidden=true;
  button.disabled=true;note.textContent='Checking recorded payment…';
  try{
   const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/checkout/test-status'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({sessionId:sid})});
   const data=await res.json().catch(()=>({}));if(!active())return;
   if(!res.ok){if(res.status===401){d41SignOut();panel.hidden=true;return;}throw Error('HTTP '+res.status+' · '+(data.error||'Status unavailable'));}
   if(data.source!=='trenviko-test-status-v1')throw Error('Deploy Day 57 Worker first');
+  if(sim)sim.hidden=!(data.recorded&&data.paymentStatus==='paid'&&['pending','simulated'].includes(data.queueStatus));
   note.textContent=data.recorded?'Test payment: '+data.paymentStatus+' · $'+(data.amount/100).toFixed(2)+' '+String(data.currency).toUpperCase()+' · Fulfillment queue: '+data.queueStatus+' · No real shipment.':'No confirmed test payment recorded yet. If you paid, refresh to check again.';
  }catch(e){if(active())note.textContent=String(e.message||e)+'.';}
  finally{button.disabled=false;}
 }
+
+// Day 62: private local simulation only. No supplier requests or live charges.
+async function d62RunSimulation(){
+ const button=document.getElementById('d62-simulate'),note=document.getElementById('d62-result');
+ const sid=d57Read(),token=d41Token,generation=d41Generation;
+ if(!button||!note||button.hidden||button.disabled||!token||!/^cs_test_[A-Za-z0-9_]{1,250}$/.test(sid))return;
+ if(!confirm('Simulate fulfillment locally? No real order, payment or shipment will be created.'))return;
+ const active=()=>d41Token===token&&d41Generation===generation&&d57Read()===sid&&document.getElementById('d62-result')===note;
+ button.disabled=true;note.textContent='Checking paid test order and simulating fulfillment…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/fulfillment/test-simulate'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({sessionId:sid,confirmSimulation:true})});
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok){if(res.status===401){d41SignOut();return;}throw Error('HTTP '+res.status+' · '+(data.error||'Simulation unavailable'));}
+  if(data.source!=='trenviko-fulfillment62-test-v1'||data.payload?.mode!=='local_simulation_only'||data.payload.shipmentCreated!==false)throw Error('Unexpected simulation response');
+  note.textContent=(data.alreadySimulated?'Already simulated — no duplicate created.':'Simulation saved successfully.')+' Shipping method: '+data.payload.shippingMethod+' · Destination: '+data.payload.toCountry+' · No real shipment or tracking number.';
+  await d57Refresh();
+ }catch(e){if(active())note.textContent=String(e.message||e)+'. No automatic retry.';}
+ finally{button.disabled=false;}
+}
+
 // Show the Shop section after Stripe returns; status is verified from the database, not the URL.
 if(['returned','cancelled'].includes(new URLSearchParams(location.search).get('checkout_test'))){
  queueMicrotask(()=>document.getElementById('shop')?.scrollIntoView());
