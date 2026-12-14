@@ -1246,7 +1246,7 @@ function showHome(){
  <section class="tv61-hero"><div><span class="tv61-kicker">✦ The TRENVIKO edit</span><h1>Better finds.<br><em>Better everyday.</em></h1><p>Explore practical products for your home, your pets and your everyday routine. Discover our growing collection of supplier product previews.</p><button class="btn" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Explore the collection ↗</button></div><div class="tv61-stage" id="tv61-stage"><div class="tv61-stage-empty"><b>T</b><span>Discover what's next</span></div></div></section>
  <div class="tv61-strip"><span>Everyday discoveries</span><span>Real supplier product previews</span><span>Prices in USD · Checkout in testing</span></div>
  <section class="tv61-shop" id="shop"><div class="tv61-shop-heading"><div><div class="eyebrow">The collection</div><h2>Find your next favorite.</h2><p>Explore the latest additions to TRENVIKO.</p></div><span class="tv61-count" id="tv61-count">Loading collection…</span></div>
- <div id="d52-public"><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button> <button class="small-btn" id="d62-simulate" onclick="d62RunSimulation()" hidden>Day 62 · Simulate fulfillment / CJ preview</button><p class="small-note" id="d62-result" role="status"></p><div id="d62-cj-controls" hidden><p class="small-note">CJ sandbox only · uses fictional shipping details · no real supplier payment or shipment.</p><button type="button" class="small-btn" id="d62-cj-submit" onclick="d62CJAction('submit')">Submit CJ sandbox order</button> <button type="button" class="small-btn" id="d62-cj-verify" onclick="d62CJAction('verify')">Verify CJ sandbox order</button><p class="small-note" id="d62-cj-status" role="status"></p></div></div>
+ <div id="d52-public"><div id="d63-restore-panel" class="panel" hidden><h3>Day 63 · Load existing test order</h3><p class="small-note">Admin only. Enter an existing Stripe test session ID from your database. This does not create an order or contact CJ.</p><input id="d63-restore-id" class="field" type="password" autocomplete="off" spellcheck="false" maxlength="258" placeholder="cs_test_…" aria-label="Existing Stripe test session ID"> <button type="button" class="small-btn" id="d63-restore-btn" onclick="d63Restore()">Load existing test order</button><p id="d63-restore-note" class="small-note" role="status"></p></div><div id="d57-status-panel" hidden><h3>Day 57 · Test order status</h3><p id="d57-status" role="status" class="small-note"></p><button class="small-btn" id="d57-refresh" onclick="d57Refresh()">Refresh test order status</button> <button class="small-btn" id="d62-simulate" onclick="d62RunSimulation()" hidden>Day 62 · Simulate fulfillment / CJ preview</button><p class="small-note" id="d62-result" role="status"></p><div id="d62-cj-controls" hidden><p class="small-note">CJ sandbox only · uses fictional shipping details · no real supplier payment or shipment.</p><button type="button" class="small-btn" id="d62-cj-submit" onclick="d62CJAction('submit')">Submit CJ sandbox order</button> <button type="button" class="small-btn" id="d62-cj-verify" onclick="d62CJAction('verify')">Verify CJ sandbox order</button><p class="small-note" id="d62-cj-status" role="status"></p></div></div>
  <div class="tv61-categories" id="tv61-categories" aria-label="Product categories"></div><div class="shop-toolbar"><input id="d59-search" class="search-box" type="search" placeholder="Search the collection…" aria-label="Search online products" oninput="d59RenderPublic()"><select class="sort-select" id="d59-sort" aria-label="Sort online products" onchange="d59RenderPublic()"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></div><p id="d52-public-status" role="status">Loading online collection…</p><div class="grid" id="d52-public-grid"></div></div></section>
  <section class="tv61-bottom"><div><div class="eyebrow">Discover what's next</div><h2>More good finds are on the way.</h2><p>TRENVIKO is preparing its catalog for launch. Browse the current collection, or learn more about the store.</p></div><button class="btn hero-outline" onclick="showAbout()">About TRENVIKO ↗</button></section></div>`;
  navigate();queueMicrotask(()=>{d61StyleCategory='All';d52LoadPublic();});
@@ -3310,6 +3310,8 @@ function d41Forget(){
  d41Generation++;
  d41Token='';
  d62CJReset();
+ const restore=document.getElementById('d63-restore-panel');if(restore)restore.hidden=true;
+ const restoreField=document.getElementById('d63-restore-id');if(restoreField)restoreField.value='';
  try{sessionStorage.removeItem(D41_SESSION_KEY);sessionStorage.removeItem('trenviko.test.order.v1');}catch{}
 }
 function d41UpdateLogin(){
@@ -4078,7 +4080,32 @@ function d57Remember(sid){
  try{sessionStorage.setItem('trenviko.test.order.v1',sid);}catch{throw Error('Browser session storage is unavailable');}
 }
 function d57Read(){try{return sessionStorage.getItem('trenviko.test.order.v1')||'';}catch{return '';}}
+async function d63Restore(){
+ const field=document.getElementById('d63-restore-id'),button=document.getElementById('d63-restore-btn'),note=document.getElementById('d63-restore-note');
+ const token=d41Token,generation=d41Generation;
+ if(!field||!button||!note||!token||button.disabled)return;
+ const sid=field.value.trim();
+ if(!/^cs_test_[A-Za-z0-9_]{1,250}$/.test(sid)){note.textContent='Enter the full Stripe test session ID.';return;}
+ const active=()=>d41Token===token&&d41Generation===generation&&document.getElementById('d63-restore-note')===note;
+ const busy=['d57-refresh','d62-simulate','d62-cj-verify'].some(id=>document.getElementById(id)?.disabled);
+ if(busy){note.textContent='Wait for the current test request to finish, then try again.';return;}
+ button.disabled=true;note.textContent='Checking existing test order…';
+ try{
+  const res=await fetch(D36_ENDPOINT.replace(/\/cj\/search$/,'/checkout/test-status'),{method:'POST',mode:'cors',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({sessionId:sid})});
+  const data=await res.json().catch(()=>({}));if(!active())return;
+  if(!res.ok){if(res.status===401){d41SignOut();return;}throw Error('HTTP '+res.status+' · '+(data.error||'Unable to load test order'));}
+  if(data.source!=='trenviko-test-status-v1'||!data.recorded||data.paymentStatus!=='paid'||!['pending','simulated'].includes(data.queueStatus))throw Error('No eligible paid test order found. Current selection unchanged.');
+  d57Remember(sid);field.value='';
+  d62CJReset();
+  const panel=document.getElementById('d57-status-panel'),status=document.getElementById('d57-status'),sim=document.getElementById('d62-simulate'),result=document.getElementById('d62-result');
+  panel.hidden=false;status.textContent='Test payment: paid · $'+(data.amount/100).toFixed(2)+' '+String(data.currency).toUpperCase()+' · Fulfillment queue: '+data.queueStatus;
+  sim.hidden=false;result.textContent='Existing test order loaded. Run simulation / preview, then verify only.';
+  note.textContent='Existing paid test order loaded. No new order created.';
+ }catch(e){if(active())note.textContent=String(e.message||e);}
+ finally{if(active())button.disabled=false;}
+}
 function d57Init(){
+ const restore=document.getElementById('d63-restore-panel');if(restore)restore.hidden=!d41Token;
  const panel=document.getElementById('d57-status-panel');if(!panel)return;
  d62CJReset();
  panel.hidden=!d41Token||!d57Read();
@@ -4175,7 +4202,9 @@ async function d62CJAction(action){
   const data=await res.json().catch(()=>({}));if(!active())return;
   if(!res.ok){if(res.status===401){d41SignOut();return;}throw Error('HTTP '+res.status+' · '+(data.error||'CJ sandbox request unavailable')+(data.supplierCode?' · Supplier code: '+data.supplierCode:''));}
   if(data.source!=='trenviko-cj-sandbox-v1'||!['attempted','accepted','verified','review'].includes(data.state)||!/^TV-TEST-[a-f0-9]{40}$/.test(data.orderNumber)||data.noResubmission!==true)throw Error('Unexpected sandbox response');
-  const info=' Order: '+data.orderNumber+(data.cjOrderId?' · CJ order ID: '+data.cjOrderId:'')+(data.supplierCode?' · Supplier code: '+data.supplierCode:'');
+  const tracking=data.tracking;
+ const trackingInfo=tracking?.sandboxOnly===true?' · CJ status: '+String(tracking.orderStatus||'Unknown')+' · Tracking: '+String(tracking.trackingNumber||'Not assigned (sandbox)'):'';
+ const info=' Order: '+data.orderNumber+(data.cjOrderId?' · CJ order ID: '+data.cjOrderId:'')+(data.supplierCode?' · Supplier code: '+data.supplierCode:'')+trackingInfo;
   if(data.state==='verified'&&data.sandboxVerified===true)note.textContent='CJ sandbox order verified. No real payment or shipment requested.'+info;
   else if(data.state==='accepted')note.textContent='CJ accepted the order creation request. Click Verify CJ sandbox order to confirm the sandbox flag.'+info;
   else note.textContent='Submission outcome requires review ('+data.state+'). Do not resubmit or pay. Use verification only.'+info;
