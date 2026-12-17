@@ -719,7 +719,8 @@ footer{background:#061113;border-top:1px solid #ffffff19}
 @media(max-width:650px){.tv-chat-launch{bottom:85px;right:12px;padding:13px 15px}.tv-chat-panel{bottom:145px;right:12px;height:min(560px,calc(100dvh - 160px))}}
 
 /* DAY 59: hide legacy demo navigation and demo-only assistant on the public store. */
-.d59-legacy-nav,.tv-chat-launch,.tv-chat-panel{display:none!important}
+.d59-legacy-nav{display:none!important}
+body:not(:has(.tv61-store)) .tv-chat-launch,body:not(:has(.tv61-store)) .tv-chat-panel{display:none!important}
 @media(max-width:650px){.mobile-shop-nav{grid-template-columns:repeat(2,1fr)}}
 
 /* Day 61 storefront refresh — public catalog only, no demo products. */
@@ -821,6 +822,15 @@ body:has(.tv61-store) .mobile-shop-nav button{color:#25483c}
 @media(max-width:380px){.tv61-store #d52-public-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tv61-collage{grid-template-columns:1.23fr .77fr}.tv61-minis{grid-template-columns:1fr}.tv66-category-tile b{display:none}.tv61-product-body{padding:9px}.tv61-product-body .tv61-price{font-size:18px}}
 @media(max-width:350px){.tv61-store #d52-public-grid{grid-template-columns:1fr}.tv66-category-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.tv61-store *{transition:none!important;animation:none!important}}
+
+
+/* Restored shopping assistant. Only shown on the public collection. */
+.tv-chat-launch{background:#193e32;color:#f2fbe9;border:1px solid #658b70;gap:8px;box-shadow:0 7px 25px #173b3250}
+.tv-chat-panel{background:#fcfbf6;color:#193b32;border:1px solid #a9b9a8;box-shadow:0 15px 55px #163b3250;border-radius:17px}
+.tv-chat-head{background:#193e32;border-color:#416b53;color:#fff}
+.tv-chat-head small{color:#dbe9dc}.tv-chat-msg.bot{background:#e5ece0;color:#193b32}.tv-chat-msg.user{background:#193e32;color:#fff}
+.tv-chat-product{background:#fff;color:#193b32;border:1px solid #c6d6c7}.tv-chat-product small{color:#496d56}.tv-chat-product img{object-fit:contain}.tv-chat-product:hover{border-color:#547d5d}
+.tv-chat-chips button{background:#f6f8f0;color:#315341;border:1px solid #b9cbbb}.tv-chat-form{border-color:#d6dfd2}.tv-chat-form input{background:#fff;color:#193b32;border-color:#b8c9b9}.tv-chat-form button{background:#193e32;color:#fff}.tv-chat-disclaimer{color:#556b5c}
 
 </style>
 </head>
@@ -3221,14 +3231,14 @@ function d29BriefView(){return `<div class="d29-layout"><div class="panel"><h2>B
 function d29GenerateBrief(){const get=id=>document.getElementById(id)?.value.trim()||'';const name=get('d29-brief-name');if(!name){notify('Enter a product name.');return;}const problem=get('d29-brief-problem'),features=get('d29-brief-features'),reason=get('d29-brief-reason');document.getElementById('d29-brief-output').textContent=`TRENVIKO — PRODUCT LAUNCH BRIEF\n\nPRODUCT: ${name}\n\nCUSTOMER PROBLEM\n${problem||'Research the customer problem.'}\n\nVERIFIED FEATURES\n${features||'Confirm product specifications with a sample.'}\n\nHONEST VALUE PROPOSITION\n${reason||'Describe the real benefit without exaggeration.'}\n\nBEFORE LAUNCH\n1. Compare suppliers and independently verify business details.\n2. Order and inspect a sample.\n3. Confirm delivery times, returns and product safety.\n4. Calculate realistic landed costs and break-even pricing.\n5. Have a parent/guardian handle accounts and contracts requiring an adult.\n6. Test the full checkout and fulfilment flow before accepting orders.\n\nMARKETING IDEA\nShow the product in a real-life use case. Use your own footage and only verified claims.\n\nNOTE: This brief is a template, not live AI-generated research.`;}
 async function d29CopyBrief(){const t=document.getElementById('d29-brief-output')?.textContent||'';try{await navigator.clipboard.writeText(t);notify('Brief copied');}catch{notify('Select and copy the brief manually');}}
 
-// DAY 32 — local product recommendation demo. NOT connected to a generative AI model.
+// Public shopping assistant, powered by the read-only Worker catalog endpoint.
 const tvChatHTML=`<button type="button" class="tv-chat-launch" id="tv-chat-launch" onclick="tvToggleChat()" aria-label="Open shopping assistant" aria-expanded="false">✦ Ask TRENVIKO</button>
 <section class="tv-chat-panel" id="tv-chat-panel" aria-label="TRENVIKO shopping assistant" aria-hidden="true">
- <div class="tv-chat-head"><div><strong>✦ TRENVIKO Shopping Assistant</strong><small>Smart product finder · Demo mode</small></div><button class="tv-chat-close" type="button" onclick="tvToggleChat(false)" aria-label="Close assistant">×</button></div>
+ <div class="tv-chat-head"><div><strong>✦ TRENVIKO Shopping Assistant</strong><small>AI shopping guide · Product previews</small></div><button class="tv-chat-close" type="button" onclick="tvToggleChat(false)" aria-label="Close assistant">×</button></div>
  <div class="tv-chat-messages" id="tv-chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
- <div class="tv-chat-chips" id="tv-chat-chips"><button type="button" onclick="tvAsk('Show me sports products')">🏈 Sports</button><button type="button" onclick="tvAsk('Show me tech products')">⚡ Tech</button><button type="button" onclick="tvAsk('What can I get under $30?')">Under $30</button><button type="button" onclick="tvAsk('How does checkout work?')">Checkout help</button></div>
- <form class="tv-chat-form" id="tv-chat-form"><input id="tv-chat-input" type="text" maxlength="240" autocomplete="off" placeholder="Try: sports gear under $30" aria-label="Your shopping question" required><button type="submit">Send</button></form>
- <div class="tv-chat-disclaimer">Product matching is rule-based, not generative AI. Demo listings only; no real orders or payments.</div>
+ <div class="tv-chat-chips" id="tv-chat-chips"><button type="button" onclick="tvAsk('Show me travel and storage products')">Travel &amp; storage</button><button type="button" onclick="tvAsk('Show me pet care products')">Pet care</button><button type="button" onclick="tvAsk('What can I get under $30 USD?')">Under $30 USD</button><button type="button" onclick="tvAsk('Can I buy products yet?')">Checkout help</button></div>
+ <form class="tv-chat-form" id="tv-chat-form"><input id="tv-chat-input" type="text" maxlength="240" autocomplete="off" placeholder="Try: travel items under $30 USD" aria-label="Your shopping question" required><button type="submit">Send</button></form>
+ <div class="tv-chat-disclaimer">AI answers may be inaccurate. Confirm details in the catalog. Do not share personal or payment information. Real orders are not available.</div>
 </section>`;
 document.body.insertAdjacentHTML('beforeend',tvChatHTML);
 let tvChatStarted=false;
@@ -3238,7 +3248,7 @@ function tvToggleChat(force){
  panel.classList.toggle('open',opening);panel.setAttribute('aria-hidden',String(!opening));
  document.getElementById('tv-chat-launch').setAttribute('aria-expanded',String(opening));
  if(opening){
-  if(!tvChatStarted){tvChatStarted=true;tvBot('Hey! I can help you browse TRENVIKO products, find items within a budget, and answer demo-store questions. What are you shopping for?');}
+  if(!tvChatStarted){tvChatStarted=true;tvBot('Looking for something? I can help you find products in the TRENVIKO preview collection, compare options, or browse within your budget.');}
   document.getElementById('tv-chat-input').focus();
  }else document.getElementById('tv-chat-launch').focus();
 }
@@ -3248,24 +3258,25 @@ function tvMessage(text,who='bot'){
  bubble.textContent=text;box.appendChild(bubble);box.scrollTop=box.scrollHeight;
  return bubble;
 }
+function tvAddProducts(bubble,found){
+ if(!Array.isArray(found)||!found.length)return;
+ const list=document.createElement('div');list.className='tv-chat-products';
+ found.slice(0,3).forEach(p=>{
+  if(typeof p?.id!=='string'||typeof p?.name!=='string'||!Number.isFinite(p?.price)||p.price<=0)return;
+  const button=document.createElement('button');button.type='button';button.className='tv-chat-product';
+  const url=d46Image(p.image);
+  if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';button.appendChild(img);}
+  const label=document.createElement('span'),name=document.createElement('strong'),price=document.createElement('small');
+  name.textContent=d66Title(p);price.textContent='$'+p.price.toFixed(2)+' USD · View product →';
+  label.append(name,price);button.appendChild(label);
+  button.addEventListener('click',()=>{tvToggleChat(false);d66BrowseProduct(p.id);});list.appendChild(button);
+ });
+ if(list.childElementCount)bubble.appendChild(list);
+}
 function tvBot(text,found=[]){
- const bubble=tvMessage(text,'bot');
- if(found.length){
-  const list=document.createElement('div');list.className='tv-chat-products';
-  found.forEach(p=>{
-   const button=document.createElement('button');button.type='button';button.className='tv-chat-product';
-   const url=productImageURL(p);
-   if(url){const img=document.createElement('img');img.src=url;img.alt='';img.loading='lazy';img.onerror=()=>{img.onerror=null;img.src=fallbackImage(p)};button.appendChild(img);}
-   const label=document.createElement('span');const name=document.createElement('strong');name.textContent=p.name;
-   const price=document.createElement('small');price.textContent=money(p.price)+' · View product →';
-   label.append(name,price);button.appendChild(label);
-   button.addEventListener('click',()=>{tvToggleChat(false);showProduct(p.id);});list.appendChild(button);
-  });
-  bubble.appendChild(list);
- }
+ const bubble=tvMessage(text,'bot');tvAddProducts(bubble,found);
  document.getElementById('tv-chat-messages').scrollTop=999999;
 }
-// Live AI is called through Cloudflare; the Gemini secret stays on the Worker.
 const TV_AI_URL='https://trenviko-ai.satousignant.workers.dev/';
 const tvConversation=[];
 let tvAiBusy=false;
@@ -3280,21 +3291,22 @@ async function tvAsk(question){
  input.disabled=true;send.disabled=true;
  const waiting=tvMessage('Thinking…','bot');
  try{
-  const response=await fetch(TV_AI_URL,{
+  const response=await fetch(new URL('assistant',TV_AI_URL).href,{
    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
-   body:JSON.stringify({messages:tvConversation.slice(-10)}),
+   body:JSON.stringify({messages:tvConversation.slice(-9)}),
    signal:AbortSignal.timeout(20000)
   });
   if(!response.ok)throw new Error('HTTP '+response.status);
   const data=await response.json();
-  if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Empty reply');
-  waiting.textContent=data.reply.trim().slice(0,3000);
-  tvConversation.push({role:'model',text:data.reply.trim().slice(0,2000)});
+  if(data.source!=='trenviko-assistant-v1'||typeof data.reply!=='string'||!data.reply.trim())throw new Error('Invalid AI response');
+  waiting.textContent=data.reply.trim().slice(0,2500);tvAddProducts(waiting,data.products);
+  tvConversation.push({role:'model',text:data.reply.trim().slice(0,1600)});
+  if(tvConversation.length>10)tvConversation.splice(0,tvConversation.length-10);
  }catch(error){
-  tvConversation.pop(); // remove failed user turn from model history
+  tvConversation.pop();
   waiting.textContent=error.message==='HTTP 429'
-   ? 'I’m getting lots of questions right now. Please try again in a minute.'
-   : 'The AI assistant is temporarily unavailable. Please try again later. No order was placed.';
+   ? 'The assistant is busy. Please try again in a minute.'
+   : 'The AI shopping assistant is temporarily unavailable. You can still search the collection.';
  }finally{
   tvAiBusy=false;input.disabled=false;send.disabled=false;
   document.getElementById('tv-chat-messages').scrollTop=999999;
